@@ -210,6 +210,30 @@ new AyPause('#radio', { mode: 'radio', title: 'Radio name' });
 
 Like `audio`, but with the LIVE badge and no seek bar — just play/pause and mute.
 
+## Covers & posters
+
+Every mode supports a cover image via the `poster` option or the `data-poster`
+attribute:
+
+| Mode | How the cover is shown |
+|---|---|
+| `video` / `live` (HTML5) | Native poster frame of the `<video>` element |
+| `audio` / `radio` | Cover panel: blurred backdrop + rounded artwork card |
+| **YouTube** | **Automatic** — the video's thumbnail is fetched from `i.ytimg.com` (max-res with a safe fallback) and shown until playback starts; override with your own `poster` |
+| **Twitch** | Poster overlay above the embed until playback starts |
+
+```html
+<video data-aypause data-poster="cover.jpg" src="movie.mp4"></video>
+<audio data-aypause data-mode="audio" data-poster="album-art.jpg" src="song.mp3"></audio>
+```
+
+```js
+AyPause.fromYouTube('UBSc_hYE9ms', { poster: 'my-cover.jpg' });  // optional
+```
+
+For YouTube and Twitch the poster overlay fades out automatically on the first
+`play` event. You can also change the cover at any time with `player.setPoster(url)`.
+
 ## YouTube & Twitch
 
 AyPause ships two built-in providers on top of plain HTML5 media. Use them

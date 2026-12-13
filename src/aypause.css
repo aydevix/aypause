@@ -73,6 +73,55 @@
   z-index: 1;
 }
 
+.ayp__poster {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-color: #000;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  transition: opacity 0.45s ease;
+}
+
+.ayp__poster.is-hidden {
+  opacity: 0;
+}
+
+.ayp__cover {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.ayp__cover-backdrop {
+  position: absolute;
+  inset: -12%;
+  background-color: #141414;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  filter: blur(30px) brightness(0.5) saturate(1.15);
+  transform: scale(1.12);
+}
+
+.ayp__cover-art {
+  position: relative;
+  width: min(44%, 230px);
+  aspect-ratio: 1;
+  border-radius: 18px;
+  background-color: #222;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08);
+  animation: ayp-rise 0.6s cubic-bezier(0.33, 1, 0.68, 1) both;
+}
+
 .ayp__ui {
   position: absolute;
   inset: 0;
