@@ -221,6 +221,13 @@
     if (ytApiPromise) return ytApiPromise;
     ytApiPromise = new Promise(function (resolve, reject) {
       if (global.YT && global.YT.Player) return resolve(global.YT);
+      ['https://www.youtube.com', 'https://i.ytimg.com'].forEach(function (href) {
+        if (document.querySelector('link[rel="preconnect"][href="' + href + '"]')) return;
+        var link = document.createElement('link');
+        link.rel = 'preconnect';
+        link.href = href;
+        document.head.appendChild(link);
+      });
       var previous = global.onYouTubeIframeAPIReady;
       global.onYouTubeIframeAPIReady = function () {
         if (previous) previous();
@@ -1204,6 +1211,23 @@
     mount.appendChild(adapter.el);
   }
 
+  function addLoadingOverlay(player, adapter) {
+    var overlay = el('div', 'ayp__loading');
+    overlay.innerHTML = '<span class="ayp__spinner"></span>';
+    player.container.appendChild(overlay);
+    var done = false;
+    var hide = function () {
+      if (done) return;
+      done = true;
+      overlay.classList.add('is-hidden');
+      setTimeout(function () {
+        if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
+      }, 450);
+    };
+    adapter.on('ready', hide);
+    adapter.on('error', hide);
+  }
+
   AyPause.fromSrc = function (src, options) {
     options = options || {};
     var mode = options.mode;
@@ -1233,7 +1257,10 @@
     var adapter = new YouTubeAdapter(videoId, options);
     mountAdapter(adapter, options);
     var player = new AyPause(adapter, options);
+    player.container.style.aspectRatio = '16 / 9';
+    addLoadingOverlay(player, adapter);
     if (!options.poster) {
+      player.setPoster('https://i.ytimg.com/vi/' + videoId + '/hqdefault.jpg');
       youTubeThumbnail(videoId, function (url) { player.setPoster(url); });
     }
     return player;
@@ -1243,7 +1270,10 @@
     options = Object.assign({}, options);
     var adapter = new TwitchAdapter(source, options);
     mountAdapter(adapter, options);
-    return new AyPause(adapter, options);
+    var player = new AyPause(adapter, options);
+    player.container.style.aspectRatio = '16 / 9';
+    addLoadingOverlay(player, adapter);
+    return player;
   };
 
   AyPause.parseYouTubeId = parseYouTubeId;

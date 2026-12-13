@@ -89,6 +89,33 @@
   opacity: 0;
 }
 
+.ayp__loading {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+.ayp__loading.is-hidden {
+  opacity: 0;
+}
+
+.ayp__spinner {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.25);
+  border-top-color: #ffffff;
+  animation: ayp-spin 0.9s linear infinite;
+}
+
+@keyframes ayp-spin {
+  to { transform: rotate(360deg); }
+}
+
 .ayp__cover {
   position: absolute;
   inset: 0;

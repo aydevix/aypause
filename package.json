@@ -1,6 +1,6 @@
 {
   "name": "aypause",
-  "version": "1.4.0",
+  "version": "1.4.2",
   "description": "AyPause — a minimal, dependency-free video & audio player for the web with video, audio, live and radio modes, plus YouTube and Twitch support. One-tag install for static sites.",
   "main": "src/aypause.js",
   "style": "src/aypause.css",
