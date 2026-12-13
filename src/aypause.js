@@ -941,12 +941,7 @@
       if (self.posterOverlay) self.posterOverlay.classList.add('is-hidden');
       self._syncPlaying();
     });
-    adapter.on('pause', function () {
-      if (self.provider === 'youtube' && self.posterOverlay) {
-        self.posterOverlay.classList.remove('is-hidden');
-      }
-      self._syncPlaying();
-    });
+    adapter.on('pause', function () { self._syncPlaying(); });
     adapter.on('ended', function () {
       if (self.provider === 'youtube' && self.posterOverlay) {
         self.posterOverlay.classList.remove('is-hidden');
