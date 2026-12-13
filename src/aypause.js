@@ -26,6 +26,7 @@
     fullscreen: icon('fullscreen'),
     exitFullscreen: icon('fullscreen_exit'),
     pip: icon('picture_in_picture_alt'),
+    quality: icon('hd'),
     error: icon('error')
   };
 
@@ -429,6 +430,18 @@
   };
   YouTubeAdapter.prototype.setLoop = function (value) { this._loop = !!value; };
   YouTubeAdapter.prototype.setPoster = function () {};
+  YouTubeAdapter.prototype.getQualityLevels = function () {
+    try {
+      return (this._player && this._player.getAvailableQualityLevels)
+        ? (this._player.getAvailableQualityLevels() || [])
+        : [];
+    } catch (e) { return []; }
+  };
+  YouTubeAdapter.prototype.setQuality = function (value) {
+    try {
+      if (this._player && this._player.setPlaybackQuality) this._player.setPlaybackQuality(value);
+    } catch (e) {}
+  };
   YouTubeAdapter.prototype.setSpeed = function (value) {
     if (!this._ready) { this._pendingSpeed = clamp(value, 0.25, 2); return; }
     try { if (this._player && this._player.setPlaybackRate) this._player.setPlaybackRate(clamp(value, 0.25, 2)); }
@@ -623,6 +636,11 @@
     this._applyOptions();
     this._bind();
     this._detectLive();
+    this._collectHtml5Sources();
+    if (this.provider === 'youtube') {
+      var self = this;
+      this.adapter.on('ready', function () { self._initYouTubeQuality(); });
+    }
 
     if (this.options.autoplay) {
       var attempt = this.adapter.play();
@@ -692,6 +710,13 @@
     this.muteBtn.type = 'button';
     this.muteBtn.setAttribute('aria-label', 'Mute');
 
+    this.qualityBtn = el('button', 'ayp__btn ayp__btn--quality', ICONS.quality);
+    this.qualityBtn.type = 'button';
+    this.qualityBtn.setAttribute('aria-label', 'Quality');
+    this.qualityBtn.style.display = 'none';
+
+    this.qualityMenu = el('div', 'ayp__menu');
+
     this.pipBtn = el('button', 'ayp__btn ayp__btn--pip', ICONS.pip);
     this.pipBtn.type = 'button';
     this.pipBtn.setAttribute('aria-label', 'Picture in picture');
@@ -704,6 +729,7 @@
     controls.appendChild(this.seek);
     controls.appendChild(this.timeLabel);
     controls.appendChild(this.muteBtn);
+    controls.appendChild(this.qualityBtn);
     controls.appendChild(this.speedBtn);
     controls.appendChild(this.pipBtn);
     controls.appendChild(this.fsBtn);
@@ -713,6 +739,7 @@
     container.appendChild(ui);
     this.ui = ui;
     container.appendChild(this.speedMenu);
+    container.appendChild(this.qualityMenu);
 
     if (adapter.kind === 'youtube') {
       this.catcher = el('div', 'ayp__catcher');
@@ -858,11 +885,27 @@
       if (!item) return;
       event.stopPropagation();
       self.setSpeed(parseFloat(item.dataset.rate));
-      self._toggleSpeedMenu(false);
+      self._toggleMenu(self.speedMenu, false);
+    });
+    this._on(this.qualityBtn, 'click', function (event) {
+      event.stopPropagation();
+      self.toggleQualityMenu();
+    });
+    this._on(this.qualityMenu, 'click', function (event) {
+      var item = event.target.closest ? event.target.closest('.ayp__menu-item') : null;
+      if (!item) return;
+      event.stopPropagation();
+      var index = Array.prototype.indexOf.call(self.qualityMenu.children, item);
+      var quality = self._qualities && self._qualities[index];
+      if (quality) self.setQuality(quality);
+      self._toggleMenu(self.qualityMenu, false);
     });
     this._on(document, 'click', function (event) {
-      if (self._menuOpen && !self.speedMenu.contains(event.target) && event.target !== self.speedBtn) {
-        self._toggleSpeedMenu(false);
+      if (self._openMenu && !self._openMenu.contains(event.target) &&
+          event.target !== self.speedBtn && event.target !== self.qualityBtn) {
+        self._openMenu.classList.remove('is-open');
+        self._openMenu = null;
+        self.container.classList.remove('is-menu-open');
       }
     });
     this._on(this.pipBtn, 'click', function (event) {
@@ -1149,13 +1192,134 @@
   };
 
   AyPause.prototype._toggleSpeedMenu = function (open) {
-    this._menuOpen = open != null ? open : !this._menuOpen;
-    this.speedMenu.classList.toggle('is-open', this._menuOpen);
-    this.container.classList.toggle('is-menu-open', this._menuOpen);
+    this._toggleMenu(this.speedMenu, open);
   };
 
   AyPause.prototype.toggleSpeedMenu = function () {
-    this._toggleSpeedMenu();
+    this._toggleMenu(this.speedMenu);
+  };
+
+  AyPause.prototype._toggleMenu = function (menu, open) {
+    var target = open != null ? open : this._openMenu !== menu;
+    if (this._openMenu && this._openMenu !== menu) this._openMenu.classList.remove('is-open');
+    this._openMenu = target ? menu : null;
+    menu.classList.toggle('is-open', target);
+    this.container.classList.toggle('is-menu-open', target);
+  };
+
+  AyPause.prototype.toggleQualityMenu = function () {
+    this._toggleMenu(this.qualityMenu);
+  };
+
+  function youTubeQualityLabel(code) {
+    var map = {
+      highres: '2160p',
+      hd2160: '2160p',
+      hd1440: '1440p',
+      hd1080: '1080p',
+      hd720: '720p',
+      large: '480p',
+      medium: '360p',
+      small: '240p',
+      tiny: '144p'
+    };
+    return map[code] || code;
+  }
+
+  AyPause.prototype._fillQualityMenu = function () {
+    var items = this.qualityMenu.children;
+    while (items.length) this.qualityMenu.removeChild(items[0]);
+    for (var i = 0; i < this._qualities.length; i++) {
+      var item = el('button', 'ayp__menu-item', this._qualities[i].label);
+      item.type = 'button';
+      this.qualityMenu.appendChild(item);
+    }
+    this._markActiveQuality();
+  };
+
+  AyPause.prototype._markActiveQuality = function () {
+    var items = this.qualityMenu.children;
+    for (var i = 0; i < items.length; i++) {
+      items[i].classList.toggle('is-active',
+        !!(this._activeQuality && items[i].textContent === this._activeQuality.label));
+    }
+  };
+
+  AyPause.prototype.setQuality = function (quality) {
+    if (!quality) return;
+    this._activeQuality = quality;
+    this._markActiveQuality();
+    if (this.provider === 'youtube') {
+      if (this.adapter.setQuality) this.adapter.setQuality(quality.value);
+    } else if (quality.url) {
+      this._switchHtml5Source(quality.url);
+    }
+  };
+
+  AyPause.prototype.getQuality = function () {
+    return this._activeQuality ? this._activeQuality.label : 'Auto';
+  };
+
+  AyPause.prototype._switchHtml5Source = function (url) {
+    var media = this.media;
+    if (!media || media.getAttribute('src') === url) return;
+    var time = media.currentTime || 0;
+    var wasPlaying = !media.paused && !media.ended;
+    var rate = media.playbackRate;
+    var volume = media.volume;
+    var muted = media.muted;
+    media.src = url;
+    var restore = function () {
+      media.removeEventListener('loadedmetadata', restore);
+      try { media.currentTime = time; } catch (e) {}
+      media.playbackRate = rate;
+      media.volume = volume;
+      media.muted = muted;
+      if (wasPlaying) {
+        var attempt = media.play();
+        if (attempt && attempt.catch) attempt.catch(function () {});
+      }
+    };
+    media.addEventListener('loadedmetadata', restore);
+    media.load();
+  };
+
+  AyPause.prototype._collectHtml5Sources = function () {
+    if (this.provider !== 'html5' || !this.media || !this.qualityBtn) return;
+    var entries = [];
+    if (Array.isArray(this.options.sources)) {
+      entries = this.options.sources;
+    } else {
+      var nodes = this.media.querySelectorAll('source[data-label]');
+      for (var i = 0; i < nodes.length; i++) {
+        entries.push({ label: nodes[i].getAttribute('data-label'), url: nodes[i].getAttribute('src') });
+      }
+    }
+    var qualities = [];
+    for (var j = 0; j < entries.length; j++) {
+      if (entries[j] && entries[j].url && entries[j].label) {
+        qualities.push({ label: String(entries[j].label), value: String(entries[j].label), url: entries[j].url });
+      }
+    }
+    if (qualities.length < 2) return;
+    this._qualities = qualities;
+    this._fillQualityMenu();
+    this.qualityBtn.style.display = '';
+  };
+
+  AyPause.prototype._initYouTubeQuality = function () {
+    if (this.provider !== 'youtube' || !this.qualityBtn) return;
+    var levels = this.adapter.getQualityLevels ? this.adapter.getQualityLevels() : [];
+    var qualities = [];
+    for (var i = 0; i < levels.length; i++) {
+      if (levels[i] === 'auto') continue;
+      qualities.push({ label: youTubeQualityLabel(levels[i]), value: levels[i] });
+    }
+    if (!qualities.length) return;
+    qualities.push({ label: 'Auto', value: 'auto' });
+    this._qualities = qualities;
+    this._fillQualityMenu();
+    this.qualityBtn.style.display = '';
   };
 
   AyPause.prototype.toggleFullscreen = function () {

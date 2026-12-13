@@ -306,14 +306,47 @@ your own CDN. Options are identical to the HTML5 player.
 
 \* HLS needs native browser support (Safari) or an external muxing step.
 
+### Quality selection
+
+The control bar shows an **HD button** whenever more than one quality is
+available.
+
+**YouTube** — the menu lists the quality levels reported by the IFrame API
+(2160p … 144p plus `Auto`). Selection is passed to `setPlaybackQuality`, which
+YouTube treats as a hint — the player may still auto-adjust. For guaranteed
+per-level quality control, use direct streams (below).
+
+**Direct streams / HTML5** — pass several sources and switch between them
+seamlessly: position, playing state, speed and volume are preserved.
+
+```js
+AyPause.fromStream(videoUrl, {
+  audioUrl: audioOnlyUrl,          // optional separate audio (1080p)
+  sources: [
+    { label: '1080p', url: url1080 },
+    { label: '720p',  url: url720 },
+    { label: '480p',  url: url480 }
+  ]
+});
+```
+
+Or declaratively, right in the markup:
+
+```html
+<video data-aypause>
+  <source src="video-1080.mp4" data-label="1080p">
+  <source src="video-720.mp4" data-label="720p">
+</video>
+```
+
 ### CDN alternatives
 
 `dist/aypause.js` is a single static file — any static CDN that serves GitHub
 files works:
 
-- jsDelivr: `https://cdn.jsdelivr.net/gh/aydevix/aypause@v1.4.3/dist/aypause.js`
-- Statically: `https://cdn.statically.io/gh/aydevix/aypause/v1.4.3/dist/aypause.js`
-- Raw githack: `https://raw.githack.com/aydevix/aypause/v1.4.3/dist/aypause.js`
+- jsDelivr: `https://cdn.jsdelivr.net/gh/aydevix/aypause@v1.4.6/dist/aypause.js`
+- Statically: `https://cdn.statically.io/gh/aydevix/aypause/v1.4.6/dist/aypause.js`
+- Raw githack: `https://raw.githack.com/aydevix/aypause/v1.4.6/dist/aypause.js`
 
 
 ### Twitch
