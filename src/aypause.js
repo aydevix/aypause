@@ -284,6 +284,14 @@
         events: {
           onReady: function () {
             self._ready = true;
+            var iframe = self._player.getIframe ? self._player.getIframe() : null;
+            if (iframe) {
+              iframe.className = 'ayp__provider ayp__provider--youtube ayp__media';
+              iframe.removeAttribute('width');
+              iframe.removeAttribute('height');
+              iframe.style.width = '100%';
+              iframe.style.height = '100%';
+            }
             self._poll();
             if (self._pendingSpeed != null) {
               self.setSpeed(self._pendingSpeed);
