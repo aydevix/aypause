@@ -23,7 +23,8 @@
     muted: icon('volume_off'),
     fullscreen: icon('fullscreen'),
     exitFullscreen: icon('fullscreen_exit'),
-    pip: icon('picture_in_picture_alt')
+    pip: icon('picture_in_picture_alt'),
+    error: icon('error')
   };
 
   var fontsInjected = false;
@@ -228,17 +229,30 @@
         link.href = href;
         document.head.appendChild(link);
       });
+      var settled = false;
+      var timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        ytApiPromise = null;
+        reject(new Error('YouTube IFrame API did not load in 12 s — youtube.com may be blocked or throttled on this network. Use AyPause.fromStream() with direct stream URLs (e.g. from yt-dlp) instead.'));
+      }, 12000);
       var previous = global.onYouTubeIframeAPIReady;
       global.onYouTubeIframeAPIReady = function () {
         if (previous) previous();
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
         resolve(global.YT);
       };
       var script = document.createElement('script');
       script.src = 'https://www.youtube.com/iframe_api';
       script.async = true;
       script.onerror = function () {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
         ytApiPromise = null;
-        reject(new Error('AyPause: could not load the YouTube IFrame API.'));
+        reject(new Error('AyPause: could not load the YouTube IFrame API — youtube.com may be blocked on this network. Use AyPause.fromStream() with direct stream URLs (e.g. from yt-dlp) instead.'));
       };
       document.head.appendChild(script);
     });
@@ -250,7 +264,7 @@
     this.kind = 'youtube';
     this.canSeek = true;
     this.canPip = false;
-    this.canClick = false;
+    this.canClick = true;
     this.canBuffer = false;
     this.canSpeed = true;
     this.suggestedMode = options && options.mode === 'live' ? 'live' : 'video';
@@ -324,8 +338,16 @@
             if ((event.data === 2 || event.data === 5) && previous === 1) self._emitter.emit('pause');
             if (event.data === 0) self._emitter.emit('ended');
           },
-          onError: function () {
-            self._emitter.emit('error', { message: 'YouTube playback error' });
+          onError: function (event) {
+            var code = event && event.data;
+            var codes = {
+              2: 'YouTube: invalid video id',
+              5: 'YouTube: HTML5 player error',
+              100: 'YouTube: video not found or private',
+              101: 'YouTube: the owner does not allow embedding this video',
+              150: 'YouTube: the owner does not allow embedding this video'
+            };
+            self._emitter.emit('error', { message: codes[code] || 'YouTube playback error', code: code });
           }
         }
       });
@@ -359,6 +381,7 @@
   YouTubeAdapter.prototype.on = function (name, handler) { return this._emitter.on(name, handler); };
   YouTubeAdapter.prototype.play = function () {
     if (this._player && this._player.playVideo) this._player.playVideo();
+    else this._autoplayWanted = true;
     return Promise.resolve();
   };
   YouTubeAdapter.prototype.pause = function () {
@@ -811,6 +834,13 @@
     var adapter = this.adapter;
     var container = this.container;
 
+    if (typeof adapter.on === 'function') {
+      adapter.on('error', function (err) {
+        var link = self.provider === 'youtube' ? (self._youtubeWatchUrl || null) : null;
+        self.showError(err && err.message ? err.message : 'Playback error', link);
+      });
+    }
+
     this._on(this.playBtn, 'click', function (event) {
       event.stopPropagation();
       self.togglePlay();
@@ -1172,6 +1202,39 @@
     this.container.insertBefore(this.posterOverlay, anchor);
   };
 
+  AyPause.prototype.showError = function (message, linkUrl) {
+    if (!this.container) return;
+    if (this.errorOverlay) {
+      this.errorText.textContent = message || 'Playback error';
+      if (linkUrl) {
+        this.errorLink.href = linkUrl;
+        this.errorLink.style.display = '';
+      } else {
+        this.errorLink.style.display = 'none';
+      }
+      this.errorOverlay.classList.remove('is-hidden');
+      return;
+    }
+    var overlay = el('div', 'ayp__error');
+    var box = el('div', 'ayp__error-box');
+    var iconWrap = el('span', 'ayp__error-icon');
+    iconWrap.innerHTML = ICONS.error;
+    var text = el('span', 'ayp__error-text');
+    text.textContent = message || 'Playback error';
+    var link = el('a', 'ayp__error-link', 'Open on YouTube');
+    link.target = '_blank';
+    link.rel = 'noopener';
+    if (!linkUrl) link.style.display = 'none';
+    box.appendChild(iconWrap);
+    box.appendChild(text);
+    box.appendChild(link);
+    overlay.appendChild(box);
+    this.container.appendChild(overlay);
+    this.errorOverlay = overlay;
+    this.errorText = text;
+    this.errorLink = link;
+  };
+
   AyPause.prototype.destroy = function () {
     if (this._destroyed) return;
     this._destroyed = true;
@@ -1258,6 +1321,7 @@
     mountAdapter(adapter, options);
     var player = new AyPause(adapter, options);
     player.container.style.aspectRatio = '16 / 9';
+    player._youtubeWatchUrl = 'https://www.youtube.com/watch?v=' + videoId;
     addLoadingOverlay(player, adapter);
     if (!options.poster) {
       player.setPoster('https://i.ytimg.com/vi/' + videoId + '/hqdefault.jpg');
@@ -1273,6 +1337,65 @@
     var player = new AyPause(adapter, options);
     player.container.style.aspectRatio = '16 / 9';
     addLoadingOverlay(player, adapter);
+    return player;
+  };
+
+  function attachExternalAudio(player, video, audioUrl) {
+    var audio = document.createElement('audio');
+    audio.src = audioUrl;
+    audio.preload = 'auto';
+    audio.volume = video.volume;
+    audio.muted = video.muted;
+    var sync = function () {
+      if (!isFinite(video.duration)) return;
+      if (Math.abs(audio.currentTime - video.currentTime) > 0.35) {
+        try { audio.currentTime = video.currentTime; } catch (e) {}
+      }
+    };
+    video.addEventListener('play', function () {
+      sync();
+      audio.playbackRate = video.playbackRate;
+      var attempt = audio.play();
+      if (attempt && attempt.catch) attempt.catch(function () {});
+    });
+    video.addEventListener('playing', sync);
+    video.addEventListener('pause', function () { audio.pause(); });
+    video.addEventListener('seeked', function () {
+      try { audio.currentTime = video.currentTime; } catch (e) {}
+    });
+    video.addEventListener('ratechange', function () { audio.playbackRate = video.playbackRate; });
+    video.addEventListener('volumechange', function () {
+      audio.volume = video.volume;
+      audio.muted = video.muted;
+    });
+    video.addEventListener('ended', function () { audio.pause(); });
+    var timer = setInterval(function () {
+      if (!video.paused && !video.ended) sync();
+    }, 2500);
+    var destroy = player.destroy.bind(player);
+    player.destroy = function () {
+      clearInterval(timer);
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
+      destroy();
+    };
+  }
+
+  AyPause.fromStream = function (videoUrl, options) {
+    options = Object.assign({}, options);
+    if (!videoUrl) throw new Error('AyPause.fromStream: pass a direct video URL (e.g. from yt-dlp).');
+    var video = document.createElement('video');
+    video.src = videoUrl;
+    video.preload = 'metadata';
+    video.setAttribute('playsinline', '');
+    if (options.crossOrigin) video.setAttribute('crossorigin', options.crossOrigin);
+    var player = new AyPause(video, options);
+    if (options.mount) {
+      var mount = resolveMount(options.mount) || document.body;
+      mount.appendChild(player.container);
+    }
+    if (options.audioUrl) attachExternalAudio(player, video, options.audioUrl);
     return player;
   };
 

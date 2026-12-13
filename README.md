@@ -272,7 +272,49 @@ automatically). The seek bar is hidden and the LIVE badge shown, matching the
 live prototype.
 
 Under the hood this uses the official [YouTube IFrame API](https://developers.google.com/youtube/iframe_api_reference),
-loaded lazily from `https://www.youtube.com/iframe_api` on first use.
+loaded lazily from `https://www.youtube.com/iframe_api` on first use. If the
+API cannot load, the player shows a readable error instead of a blank box.
+
+### Direct streams (`AyPause.fromStream`)
+
+For environments where the YouTube IFrame API is unavailable or unwanted
+(native webviews, kiosks, offline builds), run `yt-dlp` yourself and feed the
+direct stream URLs to AyPause — no third-party embed, just plain `<video>`:
+
+```bash
+# 720p muxed (video + audio in one file)
+yt-dlp -f "best[height<=720]" -g "https://www.youtube.com/watch?v=UBSc_hYE9ms"
+
+# 1080p: YouTube serves video and audio separately — grab both
+yt-dlp -f "bestvideo[height<=1080]" -g "URL"   # video-only stream
+yt-dlp -f "bestaudio" -g "URL"                 # audio-only stream
+```
+
+```js
+// Single muxed stream
+AyPause.fromStream('https://.../videoplayback?...', { title: 'My video' });
+
+// 1080p with separate audio: AyPause keeps both in sync (drift < 0.35 s)
+AyPause.fromStream(videoOnlyUrl, {
+  audioUrl: audioOnlyUrl,
+  title: '1080p with sound'
+});
+```
+
+The same works for any direct media URL — MP4, HLS* (browser-dependent), or
+your own CDN. Options are identical to the HTML5 player.
+
+\* HLS needs native browser support (Safari) or an external muxing step.
+
+### CDN alternatives
+
+`dist/aypause.js` is a single static file — any static CDN that serves GitHub
+files works:
+
+- jsDelivr: `https://cdn.jsdelivr.net/gh/aydevix/aypause@v1.4.3/dist/aypause.js`
+- Statically: `https://cdn.statically.io/gh/aydevix/aypause/v1.4.3/dist/aypause.js`
+- Raw githack: `https://raw.githack.com/aydevix/aypause/v1.4.3/dist/aypause.js`
+
 
 ### Twitch
 

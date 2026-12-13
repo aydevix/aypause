@@ -1,5 +1,5 @@
-/*! AyPause v1.4.2 | MIT License | https://github.com/aydevix/aypause */
-(function(){var s=document.createElement("style");s.textContent=".ayp {\n  --ayp-fg: #ffffff;\n  --ayp-track: rgba(255, 255, 255, 0.22);\n  --ayp-accent: #ffffff;\n  --ayp-live: #ff3040;\n  --ayp-bar-height: 7px;\n  --ayp-bar-gap: 16px;\n  --ayp-pad: 20px;\n  --ayp-icon-size: 26px;\n  --ayp-title-size: 17px;\n  --ayp-radius: 16px;\n  --ayp-btn: 40px;\n  --ayp-scrim: linear-gradient(to top,\n      rgba(0, 0, 0, 0.82) 0%,\n      rgba(0, 0, 0, 0.45) 45%,\n      rgba(0, 0, 0, 0) 100%);\n\n  position: relative;\n  display: block;\n  background: #000;\n  color: var(--ayp-fg);\n  font-family: 'Google Sans', 'Google Sans Text', 'Product Sans', 'Adwaita Sans', 'Inter', system-ui, sans-serif;\n  overflow: hidden;\n  outline: none;\n  border-radius: var(--ayp-radius);\n  isolation: isolate;\n}\n\n.ayp *,\n.ayp *::before,\n.ayp *::after {\n  box-sizing: border-box;\n}\n\n.ayp .material-symbols-rounded {\n  font-size: var(--ayp-icon-size);\n  line-height: 1;\n  font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;\n  color: var(--ayp-fg);\n  user-select: none;\n}\n\n.ayp__media {\n  display: block;\n  width: 100%;\n  max-height: 100%;\n  background: #000;\n}\n\n.ayp--video .ayp__media,\n.ayp--live .ayp__media {\n  height: 100%;\n  object-fit: contain;\n}\n\n.ayp__provider {\n  position: absolute;\n  inset: 0;\n  background: #000;\n}\n\n.ayp__provider iframe {\n  width: 100%;\n  height: 100%;\n  border: 0;\n  display: block;\n}\n\n.ayp__catcher {\n  position: absolute;\n  inset: 0;\n  cursor: pointer;\n  z-index: 1;\n}\n\n.ayp__poster {\n  position: absolute;\n  inset: 0;\n  z-index: 1;\n  pointer-events: none;\n  background-color: #000;\n  background-position: center;\n  background-size: cover;\n  background-repeat: no-repeat;\n  transition: opacity 0.45s ease;\n}\n\n.ayp__poster.is-hidden {\n  opacity: 0;\n}\n\n.ayp__loading {\n  position: absolute;\n  inset: 0;\n  z-index: 6;\n  display: grid;\n  place-items: center;\n  pointer-events: none;\n  transition: opacity 0.4s ease;\n}\n\n.ayp__loading.is-hidden {\n  opacity: 0;\n}\n\n.ayp__spinner {\n  width: 46px;\n  height: 46px;\n  border-radius: 50%;\n  border: 3px solid rgba(255, 255, 255, 0.25);\n  border-top-color: #ffffff;\n  animation: ayp-spin 0.9s linear infinite;\n}\n\n@keyframes ayp-spin {\n  to { transform: rotate(360deg); }\n}\n\n.ayp__cover {\n  position: absolute;\n  inset: 0;\n  pointer-events: none;\n  display: grid;\n  place-items: center;\n  overflow: hidden;\n}\n\n.ayp__cover-backdrop {\n  position: absolute;\n  inset: -12%;\n  background-color: #141414;\n  background-position: center;\n  background-size: cover;\n  background-repeat: no-repeat;\n  filter: blur(30px) brightness(0.5) saturate(1.15);\n  transform: scale(1.12);\n}\n\n.ayp__cover-art {\n  position: relative;\n  width: min(44%, 230px);\n  aspect-ratio: 1;\n  border-radius: 18px;\n  background-color: #222;\n  background-position: center;\n  background-size: cover;\n  background-repeat: no-repeat;\n  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08);\n  animation: ayp-rise 0.6s cubic-bezier(0.33, 1, 0.68, 1) both;\n}\n\n.ayp__ui {\n  position: absolute;\n  inset: 0;\n  display: flex;\n  flex-direction: column;\n  justify-content: flex-end;\n  padding: var(--ayp-pad);\n  gap: var(--ayp-bar-gap);\n  opacity: 1;\n  transform: translateY(0);\n  transition: opacity 0.28s cubic-bezier(0.33, 1, 0.68, 1),\n              transform 0.28s cubic-bezier(0.33, 1, 0.68, 1);\n  pointer-events: none;\n  z-index: 2;\n}\n\n.ayp--overlay .ayp__ui::before {\n  content: '';\n  position: absolute;\n  inset: auto 0 0 0;\n  height: 55%;\n  background: var(--ayp-scrim);\n  pointer-events: none;\n  z-index: -1;\n}\n\n.ayp--static .ayp__ui {\n  position: relative;\n  inset: auto;\n  flex: none;\n  padding: var(--ayp-pad);\n  background: linear-gradient(to top, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0));\n}\n\n.ayp.is-controls-hidden .ayp__ui {\n  opacity: 0;\n  transform: translateY(10px);\n}\n\n.ayp.is-controls-hidden {\n  cursor: none;\n}\n\n.ayp__top {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  min-width: 0;\n  pointer-events: none;\n  animation: ayp-rise 0.5s cubic-bezier(0.33, 1, 0.68, 1) both;\n}\n\n.ayp__title {\n  font-size: var(--ayp-title-size);\n  font-weight: 500;\n  letter-spacing: 0.01em;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  color: var(--ayp-fg);\n  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);\n}\n\n.ayp__live {\n  display: none;\n  align-items: center;\n  gap: 8px;\n  padding: 5px 12px;\n  border-radius: 999px;\n  background: rgba(0, 0, 0, 0.45);\n  backdrop-filter: blur(8px);\n  -webkit-backdrop-filter: blur(8px);\n  font-size: 12px;\n  font-weight: 700;\n  letter-spacing: 0.14em;\n  color: var(--ayp-fg);\n  flex: none;\n  animation: ayp-rise 0.5s cubic-bezier(0.33, 1, 0.68, 1) both;\n}\n\n.ayp--live .ayp__live,\n.ayp--radio .ayp__live {\n  display: inline-flex;\n}\n\n.ayp__live-dot {\n  width: 10px;\n  height: 10px;\n  border-radius: 50%;\n  background: var(--ayp-live);\n  animation: ayp-pulse 1.6s ease-in-out infinite;\n}\n\n.ayp__live.is-offline .ayp__live-dot {\n  background: #8a8a8a;\n  animation: none;\n}\n\n@keyframes ayp-pulse {\n  0%, 100% {\n    opacity: 1;\n    box-shadow: 0 0 0 0 rgba(255, 48, 64, 0.45);\n  }\n  50% {\n    opacity: 0.55;\n    box-shadow: 0 0 0 7px rgba(255, 48, 64, 0);\n  }\n}\n\n@keyframes ayp-rise {\n  from {\n    opacity: 0;\n    transform: translateY(8px);\n  }\n  to {\n    opacity: 1;\n    transform: translateY(0);\n  }\n}\n\n.ayp__controls {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  pointer-events: auto;\n  animation: ayp-rise 0.5s cubic-bezier(0.33, 1, 0.68, 1) 0.08s both;\n}\n\n.ayp__btn {\n  appearance: none;\n  border: 0;\n  padding: 0;\n  margin: 0;\n  background: transparent;\n  color: var(--ayp-fg);\n  width: var(--ayp-btn);\n  height: var(--ayp-btn);\n  flex: none;\n  cursor: pointer;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  border-radius: 50%;\n  opacity: 0.95;\n  transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.33, 1, 0.68, 1),\n              background-color 0.18s ease;\n}\n\n.ayp__btn:hover {\n  opacity: 1;\n  transform: scale(1.1);\n  background: rgba(255, 255, 255, 0.16);\n}\n\n.ayp__btn:active {\n  transform: scale(0.94);\n}\n\n.ayp__btn:focus-visible {\n  outline: 2px solid var(--ayp-accent);\n  outline-offset: 2px;\n}\n\n.ayp__btn--speed {\n  width: auto;\n  min-width: 52px;\n  padding: 0 14px;\n  border-radius: 999px;\n  background: rgba(255, 255, 255, 0.1);\n  font-family: inherit;\n  font-size: 14px;\n  font-weight: 500;\n  letter-spacing: 0.02em;\n}\n\n.ayp__btn--speed:hover {\n  background: rgba(255, 255, 255, 0.2);\n}\n\n.ayp__menu {\n  position: absolute;\n  right: var(--ayp-pad);\n  bottom: calc(var(--ayp-pad) + var(--ayp-btn) + 10px);\n  z-index: 3;\n  display: none;\n  flex-direction: column;\n  padding: 6px;\n  border-radius: 14px;\n  background: rgba(22, 22, 22, 0.92);\n  backdrop-filter: blur(12px);\n  -webkit-backdrop-filter: blur(12px);\n  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);\n  pointer-events: auto;\n  animation: ayp-rise 0.18s cubic-bezier(0.33, 1, 0.68, 1) both;\n}\n\n.ayp__menu.is-open {\n  display: flex;\n}\n\n.ayp__menu-item {\n  appearance: none;\n  border: 0;\n  background: transparent;\n  color: var(--ayp-fg);\n  font-family: inherit;\n  font-size: 14px;\n  font-weight: 500;\n  text-align: left;\n  padding: 9px 14px;\n  border-radius: 9px;\n  cursor: pointer;\n  transition: background-color 0.15s ease, transform 0.15s ease;\n}\n\n.ayp__menu-item:hover {\n  background: rgba(255, 255, 255, 0.12);\n  transform: translateX(2px);\n}\n\n.ayp__menu-item.is-active {\n  background: rgba(255, 255, 255, 0.18);\n  font-weight: 700;\n}\n\n.ayp__seek {\n  position: relative;\n  flex: 1;\n  min-width: 60px;\n  height: 26px;\n  display: flex;\n  align-items: center;\n  cursor: pointer;\n  touch-action: none;\n}\n\n.ayp__seek-track {\n  position: relative;\n  width: 100%;\n  height: var(--ayp-bar-height);\n  border-radius: 999px;\n  background: var(--ayp-track);\n  overflow: visible;\n  transition: height 0.15s ease;\n}\n\n.ayp__seek:hover .ayp__seek-track,\n.ayp__seek.is-scrubbing .ayp__seek-track {\n  height: calc(var(--ayp-bar-height) + 2px);\n}\n\n.ayp__seek-fill {\n  position: relative;\n  height: 100%;\n  width: 0%;\n  border-radius: inherit;\n  background: var(--ayp-accent);\n  overflow: hidden;\n  transition: width 0.12s linear;\n}\n\n.ayp__seek.is-scrubbing .ayp__seek-fill {\n  transition: none;\n}\n\n.ayp__seek-fill::before {\n  content: '';\n  position: absolute;\n  inset: 0;\n  width: var(--ayp-buffered, 0%);\n  background: rgba(255, 255, 255, 0.25);\n}\n\n.ayp__seek-thumb {\n  position: absolute;\n  top: 50%;\n  left: 0%;\n  width: 14px;\n  height: 14px;\n  border-radius: 50%;\n  background: var(--ayp-accent);\n  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);\n  transform: translate(-50%, -50%) scale(0);\n  transition: transform 0.16s cubic-bezier(0.33, 1, 0.68, 1),\n              left 0.12s linear;\n  pointer-events: none;\n}\n\n.ayp__seek.is-scrubbing .ayp__seek-thumb {\n  transition: transform 0.16s cubic-bezier(0.33, 1, 0.68, 1);\n}\n\n.ayp__seek:hover .ayp__seek-thumb,\n.ayp__seek.is-scrubbing .ayp__seek-thumb {\n  transform: translate(-50%, -50%) scale(1);\n}\n\n.ayp__seek.is-scrubbing .ayp__seek-thumb {\n  transform: translate(-50%, -50%) scale(1.25);\n}\n\n.ayp__seek-time {\n  position: absolute;\n  bottom: 28px;\n  transform: translateX(-50%);\n  padding: 5px 10px;\n  border-radius: 9px;\n  background: rgba(0, 0, 0, 0.78);\n  backdrop-filter: blur(6px);\n  -webkit-backdrop-filter: blur(6px);\n  color: var(--ayp-fg);\n  font-size: 12px;\n  font-weight: 500;\n  line-height: 1;\n  white-space: nowrap;\n  opacity: 0;\n  pointer-events: none;\n  transition: opacity 0.15s ease;\n}\n\n.ayp__time {\n  font-size: 14px;\n  font-variant-numeric: tabular-nums;\n  color: var(--ayp-fg);\n  opacity: 0.9;\n  flex: none;\n  white-space: nowrap;\n}\n\n.ayp--static .ayp__media[style*='none'] + .ayp__ui .ayp__top {\n  order: -1;\n}\n\n.ayp.is-fullscreen {\n  border-radius: 0;\n}\n\n.ayp.is-fullscreen .ayp__media {\n  object-fit: contain;\n}\n\n@media (max-width: 480px) {\n  .ayp {\n    --ayp-pad: 14px;\n    --ayp-bar-gap: 12px;\n    --ayp-icon-size: 22px;\n    --ayp-title-size: 14px;\n    --ayp-radius: 12px;\n    --ayp-btn: 36px;\n  }\n\n  .ayp__btn--pip {\n    display: none !important;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .ayp *,\n  .ayp *::before,\n  .ayp *::after {\n    animation: none !important;\n    transition: none !important;\n  }\n}\n";document.head.appendChild(s);})();
+/*! AyPause v1.4.3 | MIT License | https://github.com/aydevix/aypause */
+(function(){var s=document.createElement("style");s.textContent=".ayp {\n  --ayp-fg: #ffffff;\n  --ayp-track: rgba(255, 255, 255, 0.22);\n  --ayp-accent: #ffffff;\n  --ayp-live: #ff3040;\n  --ayp-bar-height: 7px;\n  --ayp-bar-gap: 16px;\n  --ayp-pad: 20px;\n  --ayp-icon-size: 26px;\n  --ayp-title-size: 17px;\n  --ayp-radius: 16px;\n  --ayp-btn: 40px;\n  --ayp-scrim: linear-gradient(to top,\n      rgba(0, 0, 0, 0.82) 0%,\n      rgba(0, 0, 0, 0.45) 45%,\n      rgba(0, 0, 0, 0) 100%);\n\n  position: relative;\n  display: block;\n  background: #000;\n  color: var(--ayp-fg);\n  font-family: 'Google Sans', 'Google Sans Text', 'Product Sans', 'Adwaita Sans', 'Inter', system-ui, sans-serif;\n  overflow: hidden;\n  outline: none;\n  border-radius: var(--ayp-radius);\n  isolation: isolate;\n}\n\n.ayp *,\n.ayp *::before,\n.ayp *::after {\n  box-sizing: border-box;\n}\n\n.ayp .material-symbols-rounded {\n  font-size: var(--ayp-icon-size);\n  line-height: 1;\n  font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;\n  color: var(--ayp-fg);\n  user-select: none;\n}\n\n.ayp__media {\n  display: block;\n  width: 100%;\n  max-height: 100%;\n  background: #000;\n}\n\n.ayp--video .ayp__media,\n.ayp--live .ayp__media {\n  height: 100%;\n  object-fit: contain;\n}\n\n.ayp__provider {\n  position: absolute;\n  inset: 0;\n  background: #000;\n}\n\n.ayp__provider iframe {\n  width: 100%;\n  height: 100%;\n  border: 0;\n  display: block;\n}\n\n.ayp__catcher {\n  position: absolute;\n  inset: 0;\n  cursor: pointer;\n  z-index: 1;\n}\n\n.ayp__poster {\n  position: absolute;\n  inset: 0;\n  z-index: 1;\n  pointer-events: none;\n  background-color: #000;\n  background-position: center;\n  background-size: cover;\n  background-repeat: no-repeat;\n  transition: opacity 0.45s ease;\n}\n\n.ayp__poster.is-hidden {\n  opacity: 0;\n}\n\n.ayp__loading {\n  position: absolute;\n  inset: 0;\n  z-index: 6;\n  display: grid;\n  place-items: center;\n  pointer-events: none;\n  transition: opacity 0.4s ease;\n}\n\n.ayp__loading.is-hidden {\n  opacity: 0;\n}\n\n.ayp__error {\n  position: absolute;\n  inset: 0;\n  z-index: 7;\n  display: grid;\n  place-items: center;\n  background: rgba(0, 0, 0, 0.72);\n  backdrop-filter: blur(6px);\n  -webkit-backdrop-filter: blur(6px);\n  animation: ayp-fade 0.3s ease both;\n}\n\n.ayp__error-box {\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: 12px;\n  padding: 24px;\n  text-align: center;\n  max-width: min(480px, 86%);\n}\n\n.ayp__error-icon .material-symbols-rounded {\n  font-size: 40px;\n  color: #ff5c6c;\n}\n\n.ayp__error-text {\n  color: var(--ayp-fg);\n  font-size: 15px;\n  line-height: 1.45;\n  word-break: break-word;\n}\n\n.ayp__error-link {\n  color: var(--ayp-fg);\n  text-decoration: none;\n  font-size: 14px;\n  font-weight: 500;\n  padding: 8px 20px;\n  border: 1px solid rgba(255, 255, 255, 0.4);\n  border-radius: 999px;\n  transition: background 0.2s ease;\n}\n\n.ayp__error-link:hover {\n  background: rgba(255, 255, 255, 0.14);\n}\n\n.ayp__spinner {\n  width: 46px;\n  height: 46px;\n  border-radius: 50%;\n  border: 3px solid rgba(255, 255, 255, 0.25);\n  border-top-color: #ffffff;\n  animation: ayp-spin 0.9s linear infinite;\n}\n\n@keyframes ayp-spin {\n  to { transform: rotate(360deg); }\n}\n\n.ayp__cover {\n  position: absolute;\n  inset: 0;\n  pointer-events: none;\n  display: grid;\n  place-items: center;\n  overflow: hidden;\n}\n\n.ayp__cover-backdrop {\n  position: absolute;\n  inset: -12%;\n  background-color: #141414;\n  background-position: center;\n  background-size: cover;\n  background-repeat: no-repeat;\n  filter: blur(30px) brightness(0.5) saturate(1.15);\n  transform: scale(1.12);\n}\n\n.ayp__cover-art {\n  position: relative;\n  width: min(44%, 230px);\n  aspect-ratio: 1;\n  border-radius: 18px;\n  background-color: #222;\n  background-position: center;\n  background-size: cover;\n  background-repeat: no-repeat;\n  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08);\n  animation: ayp-rise 0.6s cubic-bezier(0.33, 1, 0.68, 1) both;\n}\n\n.ayp__ui {\n  position: absolute;\n  inset: 0;\n  display: flex;\n  flex-direction: column;\n  justify-content: flex-end;\n  padding: var(--ayp-pad);\n  gap: var(--ayp-bar-gap);\n  opacity: 1;\n  transform: translateY(0);\n  transition: opacity 0.28s cubic-bezier(0.33, 1, 0.68, 1),\n              transform 0.28s cubic-bezier(0.33, 1, 0.68, 1);\n  pointer-events: none;\n  z-index: 2;\n}\n\n.ayp--overlay .ayp__ui::before {\n  content: '';\n  position: absolute;\n  inset: auto 0 0 0;\n  height: 55%;\n  background: var(--ayp-scrim);\n  pointer-events: none;\n  z-index: -1;\n}\n\n.ayp--static .ayp__ui {\n  position: relative;\n  inset: auto;\n  flex: none;\n  padding: var(--ayp-pad);\n  background: linear-gradient(to top, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0));\n}\n\n.ayp.is-controls-hidden .ayp__ui {\n  opacity: 0;\n  transform: translateY(10px);\n}\n\n.ayp.is-controls-hidden {\n  cursor: none;\n}\n\n.ayp__top {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  min-width: 0;\n  pointer-events: none;\n  animation: ayp-rise 0.5s cubic-bezier(0.33, 1, 0.68, 1) both;\n}\n\n.ayp__title {\n  font-size: var(--ayp-title-size);\n  font-weight: 500;\n  letter-spacing: 0.01em;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  color: var(--ayp-fg);\n  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);\n}\n\n.ayp__live {\n  display: none;\n  align-items: center;\n  gap: 8px;\n  padding: 5px 12px;\n  border-radius: 999px;\n  background: rgba(0, 0, 0, 0.45);\n  backdrop-filter: blur(8px);\n  -webkit-backdrop-filter: blur(8px);\n  font-size: 12px;\n  font-weight: 700;\n  letter-spacing: 0.14em;\n  color: var(--ayp-fg);\n  flex: none;\n  animation: ayp-rise 0.5s cubic-bezier(0.33, 1, 0.68, 1) both;\n}\n\n.ayp--live .ayp__live,\n.ayp--radio .ayp__live {\n  display: inline-flex;\n}\n\n.ayp__live-dot {\n  width: 10px;\n  height: 10px;\n  border-radius: 50%;\n  background: var(--ayp-live);\n  animation: ayp-pulse 1.6s ease-in-out infinite;\n}\n\n.ayp__live.is-offline .ayp__live-dot {\n  background: #8a8a8a;\n  animation: none;\n}\n\n@keyframes ayp-pulse {\n  0%, 100% {\n    opacity: 1;\n    box-shadow: 0 0 0 0 rgba(255, 48, 64, 0.45);\n  }\n  50% {\n    opacity: 0.55;\n    box-shadow: 0 0 0 7px rgba(255, 48, 64, 0);\n  }\n}\n\n@keyframes ayp-rise {\n  from {\n    opacity: 0;\n    transform: translateY(8px);\n  }\n  to {\n    opacity: 1;\n    transform: translateY(0);\n  }\n}\n\n.ayp__controls {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  pointer-events: auto;\n  animation: ayp-rise 0.5s cubic-bezier(0.33, 1, 0.68, 1) 0.08s both;\n}\n\n.ayp__btn {\n  appearance: none;\n  border: 0;\n  padding: 0;\n  margin: 0;\n  background: transparent;\n  color: var(--ayp-fg);\n  width: var(--ayp-btn);\n  height: var(--ayp-btn);\n  flex: none;\n  cursor: pointer;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  border-radius: 50%;\n  opacity: 0.95;\n  transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.33, 1, 0.68, 1),\n              background-color 0.18s ease;\n}\n\n.ayp__btn:hover {\n  opacity: 1;\n  transform: scale(1.1);\n  background: rgba(255, 255, 255, 0.16);\n}\n\n.ayp__btn:active {\n  transform: scale(0.94);\n}\n\n.ayp__btn:focus-visible {\n  outline: 2px solid var(--ayp-accent);\n  outline-offset: 2px;\n}\n\n.ayp__btn--speed {\n  width: auto;\n  min-width: 52px;\n  padding: 0 14px;\n  border-radius: 999px;\n  background: rgba(255, 255, 255, 0.1);\n  font-family: inherit;\n  font-size: 14px;\n  font-weight: 500;\n  letter-spacing: 0.02em;\n}\n\n.ayp__btn--speed:hover {\n  background: rgba(255, 255, 255, 0.2);\n}\n\n.ayp__menu {\n  position: absolute;\n  right: var(--ayp-pad);\n  bottom: calc(var(--ayp-pad) + var(--ayp-btn) + 10px);\n  z-index: 3;\n  display: none;\n  flex-direction: column;\n  padding: 6px;\n  border-radius: 14px;\n  background: rgba(22, 22, 22, 0.92);\n  backdrop-filter: blur(12px);\n  -webkit-backdrop-filter: blur(12px);\n  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);\n  pointer-events: auto;\n  animation: ayp-rise 0.18s cubic-bezier(0.33, 1, 0.68, 1) both;\n}\n\n.ayp__menu.is-open {\n  display: flex;\n}\n\n.ayp__menu-item {\n  appearance: none;\n  border: 0;\n  background: transparent;\n  color: var(--ayp-fg);\n  font-family: inherit;\n  font-size: 14px;\n  font-weight: 500;\n  text-align: left;\n  padding: 9px 14px;\n  border-radius: 9px;\n  cursor: pointer;\n  transition: background-color 0.15s ease, transform 0.15s ease;\n}\n\n.ayp__menu-item:hover {\n  background: rgba(255, 255, 255, 0.12);\n  transform: translateX(2px);\n}\n\n.ayp__menu-item.is-active {\n  background: rgba(255, 255, 255, 0.18);\n  font-weight: 700;\n}\n\n.ayp__seek {\n  position: relative;\n  flex: 1;\n  min-width: 60px;\n  height: 26px;\n  display: flex;\n  align-items: center;\n  cursor: pointer;\n  touch-action: none;\n}\n\n.ayp__seek-track {\n  position: relative;\n  width: 100%;\n  height: var(--ayp-bar-height);\n  border-radius: 999px;\n  background: var(--ayp-track);\n  overflow: visible;\n  transition: height 0.15s ease;\n}\n\n.ayp__seek:hover .ayp__seek-track,\n.ayp__seek.is-scrubbing .ayp__seek-track {\n  height: calc(var(--ayp-bar-height) + 2px);\n}\n\n.ayp__seek-fill {\n  position: relative;\n  height: 100%;\n  width: 0%;\n  border-radius: inherit;\n  background: var(--ayp-accent);\n  overflow: hidden;\n  transition: width 0.12s linear;\n}\n\n.ayp__seek.is-scrubbing .ayp__seek-fill {\n  transition: none;\n}\n\n.ayp__seek-fill::before {\n  content: '';\n  position: absolute;\n  inset: 0;\n  width: var(--ayp-buffered, 0%);\n  background: rgba(255, 255, 255, 0.25);\n}\n\n.ayp__seek-thumb {\n  position: absolute;\n  top: 50%;\n  left: 0%;\n  width: 14px;\n  height: 14px;\n  border-radius: 50%;\n  background: var(--ayp-accent);\n  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);\n  transform: translate(-50%, -50%) scale(0);\n  transition: transform 0.16s cubic-bezier(0.33, 1, 0.68, 1),\n              left 0.12s linear;\n  pointer-events: none;\n}\n\n.ayp__seek.is-scrubbing .ayp__seek-thumb {\n  transition: transform 0.16s cubic-bezier(0.33, 1, 0.68, 1);\n}\n\n.ayp__seek:hover .ayp__seek-thumb,\n.ayp__seek.is-scrubbing .ayp__seek-thumb {\n  transform: translate(-50%, -50%) scale(1);\n}\n\n.ayp__seek.is-scrubbing .ayp__seek-thumb {\n  transform: translate(-50%, -50%) scale(1.25);\n}\n\n.ayp__seek-time {\n  position: absolute;\n  bottom: 28px;\n  transform: translateX(-50%);\n  padding: 5px 10px;\n  border-radius: 9px;\n  background: rgba(0, 0, 0, 0.78);\n  backdrop-filter: blur(6px);\n  -webkit-backdrop-filter: blur(6px);\n  color: var(--ayp-fg);\n  font-size: 12px;\n  font-weight: 500;\n  line-height: 1;\n  white-space: nowrap;\n  opacity: 0;\n  pointer-events: none;\n  transition: opacity 0.15s ease;\n}\n\n.ayp__time {\n  font-size: 14px;\n  font-variant-numeric: tabular-nums;\n  color: var(--ayp-fg);\n  opacity: 0.9;\n  flex: none;\n  white-space: nowrap;\n}\n\n.ayp--static .ayp__media[style*='none'] + .ayp__ui .ayp__top {\n  order: -1;\n}\n\n.ayp.is-fullscreen {\n  border-radius: 0;\n}\n\n.ayp.is-fullscreen .ayp__media {\n  object-fit: contain;\n}\n\n@media (max-width: 480px) {\n  .ayp {\n    --ayp-pad: 14px;\n    --ayp-bar-gap: 12px;\n    --ayp-icon-size: 22px;\n    --ayp-title-size: 14px;\n    --ayp-radius: 12px;\n    --ayp-btn: 36px;\n  }\n\n  .ayp__btn--pip {\n    display: none !important;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .ayp *,\n  .ayp *::before,\n  .ayp *::after {\n    animation: none !important;\n    transition: none !important;\n  }\n}\n";document.head.appendChild(s);})();
 /*!
  * AyPause — a minimal video & audio player for the web.
  * Supports HTML5 media, YouTube (videos & live) and Twitch (channels & VODs).
@@ -25,7 +25,8 @@
     muted: icon('volume_off'),
     fullscreen: icon('fullscreen'),
     exitFullscreen: icon('fullscreen_exit'),
-    pip: icon('picture_in_picture_alt')
+    pip: icon('picture_in_picture_alt'),
+    error: icon('error')
   };
 
   var fontsInjected = false;
@@ -230,17 +231,30 @@
         link.href = href;
         document.head.appendChild(link);
       });
+      var settled = false;
+      var timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        ytApiPromise = null;
+        reject(new Error('YouTube IFrame API did not load in 12 s — youtube.com may be blocked or throttled on this network. Use AyPause.fromStream() with direct stream URLs (e.g. from yt-dlp) instead.'));
+      }, 12000);
       var previous = global.onYouTubeIframeAPIReady;
       global.onYouTubeIframeAPIReady = function () {
         if (previous) previous();
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
         resolve(global.YT);
       };
       var script = document.createElement('script');
       script.src = 'https://www.youtube.com/iframe_api';
       script.async = true;
       script.onerror = function () {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
         ytApiPromise = null;
-        reject(new Error('AyPause: could not load the YouTube IFrame API.'));
+        reject(new Error('AyPause: could not load the YouTube IFrame API — youtube.com may be blocked on this network. Use AyPause.fromStream() with direct stream URLs (e.g. from yt-dlp) instead.'));
       };
       document.head.appendChild(script);
     });
@@ -252,7 +266,7 @@
     this.kind = 'youtube';
     this.canSeek = true;
     this.canPip = false;
-    this.canClick = false;
+    this.canClick = true;
     this.canBuffer = false;
     this.canSpeed = true;
     this.suggestedMode = options && options.mode === 'live' ? 'live' : 'video';
@@ -326,8 +340,16 @@
             if ((event.data === 2 || event.data === 5) && previous === 1) self._emitter.emit('pause');
             if (event.data === 0) self._emitter.emit('ended');
           },
-          onError: function () {
-            self._emitter.emit('error', { message: 'YouTube playback error' });
+          onError: function (event) {
+            var code = event && event.data;
+            var codes = {
+              2: 'YouTube: invalid video id',
+              5: 'YouTube: HTML5 player error',
+              100: 'YouTube: video not found or private',
+              101: 'YouTube: the owner does not allow embedding this video',
+              150: 'YouTube: the owner does not allow embedding this video'
+            };
+            self._emitter.emit('error', { message: codes[code] || 'YouTube playback error', code: code });
           }
         }
       });
@@ -361,6 +383,7 @@
   YouTubeAdapter.prototype.on = function (name, handler) { return this._emitter.on(name, handler); };
   YouTubeAdapter.prototype.play = function () {
     if (this._player && this._player.playVideo) this._player.playVideo();
+    else this._autoplayWanted = true;
     return Promise.resolve();
   };
   YouTubeAdapter.prototype.pause = function () {
@@ -813,6 +836,13 @@
     var adapter = this.adapter;
     var container = this.container;
 
+    if (typeof adapter.on === 'function') {
+      adapter.on('error', function (err) {
+        var link = self.provider === 'youtube' ? (self._youtubeWatchUrl || null) : null;
+        self.showError(err && err.message ? err.message : 'Playback error', link);
+      });
+    }
+
     this._on(this.playBtn, 'click', function (event) {
       event.stopPropagation();
       self.togglePlay();
@@ -1174,6 +1204,39 @@
     this.container.insertBefore(this.posterOverlay, anchor);
   };
 
+  AyPause.prototype.showError = function (message, linkUrl) {
+    if (!this.container) return;
+    if (this.errorOverlay) {
+      this.errorText.textContent = message || 'Playback error';
+      if (linkUrl) {
+        this.errorLink.href = linkUrl;
+        this.errorLink.style.display = '';
+      } else {
+        this.errorLink.style.display = 'none';
+      }
+      this.errorOverlay.classList.remove('is-hidden');
+      return;
+    }
+    var overlay = el('div', 'ayp__error');
+    var box = el('div', 'ayp__error-box');
+    var iconWrap = el('span', 'ayp__error-icon');
+    iconWrap.innerHTML = ICONS.error;
+    var text = el('span', 'ayp__error-text');
+    text.textContent = message || 'Playback error';
+    var link = el('a', 'ayp__error-link', 'Open on YouTube');
+    link.target = '_blank';
+    link.rel = 'noopener';
+    if (!linkUrl) link.style.display = 'none';
+    box.appendChild(iconWrap);
+    box.appendChild(text);
+    box.appendChild(link);
+    overlay.appendChild(box);
+    this.container.appendChild(overlay);
+    this.errorOverlay = overlay;
+    this.errorText = text;
+    this.errorLink = link;
+  };
+
   AyPause.prototype.destroy = function () {
     if (this._destroyed) return;
     this._destroyed = true;
@@ -1260,6 +1323,7 @@
     mountAdapter(adapter, options);
     var player = new AyPause(adapter, options);
     player.container.style.aspectRatio = '16 / 9';
+    player._youtubeWatchUrl = 'https://www.youtube.com/watch?v=' + videoId;
     addLoadingOverlay(player, adapter);
     if (!options.poster) {
       player.setPoster('https://i.ytimg.com/vi/' + videoId + '/hqdefault.jpg');
@@ -1275,6 +1339,65 @@
     var player = new AyPause(adapter, options);
     player.container.style.aspectRatio = '16 / 9';
     addLoadingOverlay(player, adapter);
+    return player;
+  };
+
+  function attachExternalAudio(player, video, audioUrl) {
+    var audio = document.createElement('audio');
+    audio.src = audioUrl;
+    audio.preload = 'auto';
+    audio.volume = video.volume;
+    audio.muted = video.muted;
+    var sync = function () {
+      if (!isFinite(video.duration)) return;
+      if (Math.abs(audio.currentTime - video.currentTime) > 0.35) {
+        try { audio.currentTime = video.currentTime; } catch (e) {}
+      }
+    };
+    video.addEventListener('play', function () {
+      sync();
+      audio.playbackRate = video.playbackRate;
+      var attempt = audio.play();
+      if (attempt && attempt.catch) attempt.catch(function () {});
+    });
+    video.addEventListener('playing', sync);
+    video.addEventListener('pause', function () { audio.pause(); });
+    video.addEventListener('seeked', function () {
+      try { audio.currentTime = video.currentTime; } catch (e) {}
+    });
+    video.addEventListener('ratechange', function () { audio.playbackRate = video.playbackRate; });
+    video.addEventListener('volumechange', function () {
+      audio.volume = video.volume;
+      audio.muted = video.muted;
+    });
+    video.addEventListener('ended', function () { audio.pause(); });
+    var timer = setInterval(function () {
+      if (!video.paused && !video.ended) sync();
+    }, 2500);
+    var destroy = player.destroy.bind(player);
+    player.destroy = function () {
+      clearInterval(timer);
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.load();
+      destroy();
+    };
+  }
+
+  AyPause.fromStream = function (videoUrl, options) {
+    options = Object.assign({}, options);
+    if (!videoUrl) throw new Error('AyPause.fromStream: pass a direct video URL (e.g. from yt-dlp).');
+    var video = document.createElement('video');
+    video.src = videoUrl;
+    video.preload = 'metadata';
+    video.setAttribute('playsinline', '');
+    if (options.crossOrigin) video.setAttribute('crossorigin', options.crossOrigin);
+    var player = new AyPause(video, options);
+    if (options.mount) {
+      var mount = resolveMount(options.mount) || document.body;
+      mount.appendChild(player.container);
+    }
+    if (options.audioUrl) attachExternalAudio(player, video, options.audioUrl);
     return player;
   };
 
