@@ -312,11 +312,9 @@
             self._ready = true;
             var iframe = self._player.getIframe ? self._player.getIframe() : null;
             if (iframe) {
-              iframe.className = 'ayp__provider ayp__provider--youtube ayp__media';
+              iframe.className = 'ayp__yt-iframe';
               iframe.removeAttribute('width');
               iframe.removeAttribute('height');
-              iframe.style.width = '100%';
-              iframe.style.height = '100%';
             }
             self._poll();
             if (self._pendingSpeed != null) {
@@ -900,8 +898,16 @@
       if (self.posterOverlay) self.posterOverlay.classList.add('is-hidden');
       self._syncPlaying();
     });
-    adapter.on('pause', function () { self._syncPlaying(); });
+    adapter.on('pause', function () {
+      if (self.provider === 'youtube' && self.posterOverlay) {
+        self.posterOverlay.classList.remove('is-hidden');
+      }
+      self._syncPlaying();
+    });
     adapter.on('ended', function () {
+      if (self.provider === 'youtube' && self.posterOverlay) {
+        self.posterOverlay.classList.remove('is-hidden');
+      }
       self._syncPlaying();
       self._showControls();
     });
