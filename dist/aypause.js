@@ -605,6 +605,9 @@
   AyPause.prototype._build = function () {
     var adapter = this.adapter;
     ensureFonts();
+    if (!adapter.el.parentNode && typeof document !== 'undefined' && document.body) {
+      document.body.appendChild(adapter.el);
+    }
     var container = el('div', 'ayp ayp--' + this.mode + ' ayp--' + adapter.kind);
     adapter.el.parentNode.insertBefore(container, adapter.el);
     container.appendChild(adapter.el);
@@ -1230,11 +1233,11 @@
     }
     options = Object.assign({}, options);
     var adapter = new YouTubeAdapter(videoId, options);
+    mountAdapter(adapter, options);
     var player = new AyPause(adapter, options);
     if (!options.poster) {
       youTubeThumbnail(videoId, function (url) { player.setPoster(url); });
     }
-    mountAdapter(adapter, options);
     return player;
   };
 
