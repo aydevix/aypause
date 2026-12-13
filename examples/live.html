@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AyPause — Live demo</title>
+  <link rel="stylesheet" href="../src/aypause.css">
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #111; font-family: system-ui, sans-serif; }
+    .demo { width: min(880px, 92vw); }
+    h1 { color: #fff; font-size: 18px; font-weight: 600; margin: 0 0 16px; }
+  </style>
+</head>
+<body>
+  <div class="demo">
+    <h1>AyPause — live mode (HLS stream, no seek bar, LIVE badge)</h1>
+    <video data-aypause data-mode="live" data-title="Live stream name" playsinline muted autoplay
+           src="https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8"></video>
+    <p style="color:#888;font-size:13px">Native HLS playback works in Safari. For Chrome/Firefox, add
+      <a style="color:#9cf" href="https://github.com/video-dev/hls.js">hls.js</a> and attach the stream to the video element before creating the player.</p>
+  </div>
+  <script src="../src/aypause.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AyPause — Twitch demo</title>
+  <link rel="stylesheet" href="../src/aypause.css">
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #111; font-family: system-ui, sans-serif; }
+    .demo { width: min(880px, 92vw); }
+    h1 { color: #fff; font-size: 18px; font-weight: 600; margin: 0 0 16px; }
+  </style>
+</head>
+<body>
+  <div class="demo">
+    <h1>AyPause — Twitch live channel (LIVE badge + fullscreen; Twitch native controls for playback)</h1>
+    <div id="tw"></div>
+    <p style="color:#888;font-size:13px">Works with channel names or URLs: <code>twitch.tv/&lt;channel&gt;</code>,
+      <code>twitch.tv/videos/&lt;id&gt;</code>. Replace the channel below with one that is currently live.</p>
+  </div>
+  <script src="../src/aypause.js"></script>
+  <script>
+    AyPause.fromTwitch('https://www.twitch.tv/twitchgaming', {
+      mode: 'live',
+      title: 'Twitch Gaming',
+      mount: document.querySelector('#tw')
+    });
+  </script>
+</body>
+</html>

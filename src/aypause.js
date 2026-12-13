@@ -1,0 +1,1069 @@
+/*!
+ * AyPause — a minimal video & audio player for the web.
+ * Supports HTML5 media, YouTube (videos & live) and Twitch (channels & VODs).
+ * MIT License
+ */
+(function (global, factory) {
+  if (typeof module === 'object' && typeof module.exports === 'object') {
+    module.exports = factory();
+  } else {
+    global.AyPause = factory();
+  }
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  var ICONS = {
+    play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72c0 .77.84 1.25 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z"/></svg>',
+    pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></svg>',
+    volume: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.2v13.6L7.2 14.5H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z"/><path d="M15.5 8.6a4.6 4.6 0 0 1 0 6.8M18 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    muted: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.2v13.6L7.2 14.5H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z"/><path d="M15.6 9.6l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+    fullscreen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5H3.5V9M15 3.5h5.5V9M9 20.5H3.5V15M15 20.5h5.5V15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    exitFullscreen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9H9V3.5M20.5 9H15V3.5M3.5 15H9v5.5M20.5 15H15v5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    pip: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5.5h17v13h-17z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M12.5 12.5h6v4h-6z"/></svg>'
+  };
+
+  var MODES = ['video', 'audio', 'live', 'radio'];
+  var idCounter = 0;
+
+  function el(tag, className, html) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (html != null) node.innerHTML = html;
+    return node;
+  }
+
+  function formatTime(seconds) {
+    if (!isFinite(seconds) || seconds < 0) return '0:00';
+    var total = Math.floor(seconds);
+    var h = Math.floor(total / 3600);
+    var m = Math.floor((total % 3600) / 60);
+    var s = total % 60;
+    if (h > 0) return h + ':' + String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    return m + ':' + String(s).padStart(2, '0');
+  }
+
+  function clamp(value, min, max) {
+    return Math.min(max, Math.max(min, value));
+  }
+
+  function Emitter() {
+    this._handlers = {};
+  }
+
+  Emitter.prototype.on = function (name, handler) {
+    if (!this._handlers[name]) this._handlers[name] = [];
+    this._handlers[name].push(handler);
+    var self = this;
+    return function () {
+      var list = self._handlers[name];
+      var index = list.indexOf(handler);
+      if (index !== -1) list.splice(index, 1);
+    };
+  };
+
+  Emitter.prototype.emit = function (name, detail) {
+    var list = this._handlers[name];
+    if (!list) return;
+    for (var i = 0; i < list.length; i++) {
+      try { list[i](detail); } catch (e) {}
+    }
+  };
+
+  function loadScript(src, globalKey) {
+    if (loadScript._cache[src]) return loadScript._cache[src];
+    loadScript._cache[src] = new Promise(function (resolve, reject) {
+      if (global[globalKey]) return resolve(global[globalKey]);
+      var script = document.createElement('script');
+      script.src = src;
+      script.async = true;
+      script.onload = function () {
+        if (global[globalKey]) return resolve(global[globalKey]);
+        reject(new Error('AyPause: ' + globalKey + ' failed to load.'));
+      };
+      script.onerror = function () {
+        delete loadScript._cache[src];
+        reject(new Error('AyPause: could not load ' + src));
+      };
+      document.head.appendChild(script);
+    });
+    return loadScript._cache[src];
+  }
+
+  function parseYouTubeId(source) {
+    if (/^[\w-]{11}$/.test(source)) return source;
+    try {
+      var url = new URL(source, location.href);
+      var host = url.hostname.replace(/^www\./, '');
+      if (host === 'youtu.be') return url.pathname.slice(1).split('/')[0] || null;
+      if (host === 'youtube.com' || host === 'm.youtube.com' ||
+          host === 'music.youtube.com' || host === 'youtube-nocookie.com' ||
+          host.endsWith('.youtube.com')) {
+        var v = url.searchParams.get('v');
+        if (v) return v;
+        var match = url.pathname.match(/\/(embed|live|shorts|v)\/([\w-]{11})/);
+        if (match) return match[2];
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  function parseTwitchSource(source) {
+    try {
+      var url = new URL(source, 'https://twitch.tv');
+      var host = url.hostname.replace(/^www\./, '');
+      if (host === 'player.twitch.tv') {
+        var channel = url.searchParams.get('channel');
+        var video = url.searchParams.get('video');
+        if (video) return { video: video };
+        if (channel) return { channel: channel };
+        return null;
+      }
+      if (host === 'twitch.tv' || host.endsWith('.twitch.tv')) {
+        var parts = url.pathname.split('/').filter(Boolean);
+        if (parts[0] === 'videos' && parts[1]) return { video: parts[1] };
+        if (parts[0] === 'videos') return { video: 'v' + (url.pathname.match(/videos\/v?(\d+)/) || [])[1] };
+        if (parts[1] === 'videos' && parts[2]) return { video: 'v' + parts[2].replace(/^v/, '') };
+        if (parts[1] === 'clip' && parts[2]) return null;
+        if (parts[0] === 'video' && parts[1]) return { video: 'v' + parts[1].replace(/^v/, '') };
+        if (parts[0] && /^\d+$/.test(parts[0])) return { video: 'v' + parts[0] };
+        if (parts[0]) return { channel: parts[0] };
+      }
+    } catch (e) {}
+    if (/^\d+$/.test(source)) return { video: 'v' + source };
+    if (/^v\d+$/.test(source)) return { video: source };
+    if (/^[A-Za-z0-9_]{3,25}$/.test(source)) return { channel: source };
+    return null;
+  }
+
+  function Html5Adapter(media) {
+    this._isAyPauseAdapter = true;
+    this.kind = 'html5';
+    this.el = media;
+    this.canSeek = true;
+    this.canPip = media.tagName.toLowerCase() === 'video';
+    this.canClick = true;
+    this.canBuffer = true;
+    this.suggestedMode = media.tagName.toLowerCase() === 'video' ? 'video' : 'audio';
+    this._media = media;
+  }
+
+  Html5Adapter.prototype = {
+    constructor: Html5Adapter,
+    on: function (name, handler) { this._media.addEventListener(name, handler); },
+    play: function () {
+      var attempt = this._media.play();
+      return attempt && attempt.catch ? attempt : Promise.resolve();
+    },
+    pause: function () { this._media.pause(); },
+    paused: function () { return this._media.paused || this._media.ended; },
+    duration: function () { return isFinite(this._media.duration) ? this._media.duration : 0; },
+    currentTime: function () { return this._media.currentTime || 0; },
+    seekTo: function (seconds) {
+      if (!isFinite(this._media.duration)) return;
+      this._media.currentTime = clamp(seconds, 0, this._media.duration);
+    },
+    muted: function () { return this._media.muted || this._media.volume === 0; },
+    setMuted: function (value) { this._media.muted = !!value; },
+    volume: function () { return this._media.volume; },
+    setVolume: function (value) { this._media.volume = clamp(value, 0, 1); },
+    setLoop: function (value) { this._media.loop = !!value; },
+    setPoster: function (value) { this._media.poster = value; },
+    buffered: function () {
+      var b = this._media.buffered;
+      if (!b || !b.length || !isFinite(this._media.duration)) return 0;
+      return (b.end(b.length - 1) / this._media.duration) * 100;
+    },
+    enterPip: function () { this._media.requestPictureInPicture(); },
+    exitPip: function () { return document.exitPictureInPicture(); },
+    destroy: function () {}
+  };
+
+  var ytApiPromise = null;
+
+  function loadYouTubeApi() {
+    if (ytApiPromise) return ytApiPromise;
+    ytApiPromise = new Promise(function (resolve, reject) {
+      if (global.YT && global.YT.Player) return resolve(global.YT);
+      var previous = global.onYouTubeIframeAPIReady;
+      global.onYouTubeIframeAPIReady = function () {
+        if (previous) previous();
+        resolve(global.YT);
+      };
+      var script = document.createElement('script');
+      script.src = 'https://www.youtube.com/iframe_api';
+      script.async = true;
+      script.onerror = function () {
+        ytApiPromise = null;
+        reject(new Error('AyPause: could not load the YouTube IFrame API.'));
+      };
+      document.head.appendChild(script);
+    });
+    return ytApiPromise;
+  }
+
+  function YouTubeAdapter(videoId, options) {
+    this._isAyPauseAdapter = true;
+    this.kind = 'youtube';
+    this.canSeek = true;
+    this.canPip = false;
+    this.canClick = false;
+    this.canBuffer = false;
+    this.suggestedMode = options && options.mode === 'live' ? 'live' : 'video';
+    this.isLiveStream = this.suggestedMode === 'live';
+    this._state = -1;
+    this._ready = false;
+    this._emitter = new Emitter();
+    this._duration = this.isLiveStream ? Infinity : 0;
+    this.el = el('div', 'ayp__provider ayp__provider--youtube');
+    this._containerId = 'ayp-yt-' + (++idCounter) + '-' + Date.now();
+    this.el.id = this._containerId;
+    this._build(videoId, options || {});
+  }
+
+  YouTubeAdapter.prototype._build = function (videoId, options) {
+    var self = this;
+    var playerVars = {
+      autoplay: options.autoplay ? 1 : 0,
+      mute: (options.muted || (options.autoplay && options.autoplayMuted)) ? 1 : 0,
+      controls: 0,
+      rel: 0,
+      modestbranding: 1,
+      playsinline: 1,
+      disablekb: 1,
+      iv_load_policy: 3,
+      fs: 0
+    };
+    if (options.start != null) playerVars.start = options.start;
+
+    loadYouTubeApi().then(function (YT) {
+      if (self._destroyed) return;
+      self._player = new YT.Player(self._containerId, {
+        videoId: videoId,
+        width: '100%',
+        height: '100%',
+        playerVars: playerVars,
+        events: {
+          onReady: function () {
+            self._ready = true;
+            self._poll();
+            self._emitter.emit('volumechange');
+            self._emitter.emit('durationchange');
+            self._emitter.emit('ready');
+          },
+          onStateChange: function (event) {
+            var previous = self._state;
+            self._state = event.data;
+            if (event.data === 1 && previous !== 1) self._emitter.emit('play');
+            if ((event.data === 2 || event.data === 5) && previous === 1) self._emitter.emit('pause');
+            if (event.data === 0) self._emitter.emit('ended');
+          },
+          onError: function () {
+            self._emitter.emit('error', { message: 'YouTube playback error' });
+          }
+        }
+      });
+      self._playerEl = self._player.getIframe ? self._player : null;
+    }).catch(function (error) {
+      self._emitter.emit('error', { message: error.message });
+    });
+
+    this._pollTimer = setInterval(function () { self._poll(); }, 250);
+  };
+
+  YouTubeAdapter.prototype._poll = function () {
+    if (!this._player || !this._player.getCurrentTime) return;
+    try {
+      this._emitter.emit('timeupdate');
+      var duration = this.isLiveStream ? Infinity : (this._player.getDuration() || 0);
+      if (duration === 0 && this._state === 1 && !this._liveConfirmed) {
+        this._liveConfirmed = true;
+        this.isLiveStream = true;
+        this._duration = Infinity;
+        this._emitter.emit('livechange', { live: true });
+        this._emitter.emit('durationchange');
+        return;
+      }
+      if (duration !== this._duration) {
+        this._duration = duration;
+        this._emitter.emit('durationchange');
+      }
+    } catch (e) {}
+  };
+
+  YouTubeAdapter.prototype = Object.create(YouTubeAdapter.prototype);
+  YouTubeAdapter.prototype.constructor = YouTubeAdapter;
+  YouTubeAdapter.prototype.on = function (name, handler) { return this._emitter.on(name, handler); };
+  YouTubeAdapter.prototype.play = function () {
+    if (this._player && this._player.playVideo) this._player.playVideo();
+    return Promise.resolve();
+  };
+  YouTubeAdapter.prototype.pause = function () {
+    if (this._player && this._player.pauseVideo) this._player.pauseVideo();
+  };
+  YouTubeAdapter.prototype.paused = function () {
+    return this._state !== 1 && this._state !== 3;
+  };
+  YouTubeAdapter.prototype.duration = function () {
+    if (this.isLiveStream) return Infinity;
+    try { return (this._player && this._player.getDuration) ? (this._player.getDuration() || 0) : 0; }
+    catch (e) { return 0; }
+  };
+  YouTubeAdapter.prototype.currentTime = function () {
+    try { return (this._player && this._player.getCurrentTime) ? this._player.getCurrentTime() : 0; }
+    catch (e) { return 0; }
+  };
+  YouTubeAdapter.prototype.seekTo = function (seconds) {
+    if (this.isLiveStream) return;
+    if (this._player && this._player.seekTo) this._player.seekTo(Math.max(0, seconds), true);
+  };
+  YouTubeAdapter.prototype.muted = function () {
+    try { return this._player && this._player.isMuted ? this._player.isMuted() : false; }
+    catch (e) { return false; }
+  };
+  YouTubeAdapter.prototype.setMuted = function (value) {
+    if (!this._player) return;
+    if (value && this._player.mute) this._player.mute();
+    if (!value && this._player.unMute) this._player.unMute();
+    this._emitter.emit('volumechange');
+  };
+  YouTubeAdapter.prototype.volume = function () {
+    try { return this._player && this._player.getVolume ? this._player.getVolume() / 100 : 1; }
+    catch (e) { return 1; }
+  };
+  YouTubeAdapter.prototype.setVolume = function (value) {
+    if (this._player && this._player.setVolume) {
+      this._player.setVolume(Math.round(clamp(value, 0, 1) * 100));
+      if (value > 0 && this._player.isMuted && this._player.isMuted()) this._player.unMute();
+      this._emitter.emit('volumechange');
+    }
+  };
+  YouTubeAdapter.prototype.setLoop = function (value) { this._loop = !!value; };
+  YouTubeAdapter.prototype.setPoster = function () {};
+  YouTubeAdapter.prototype.buffered = function () { return 0; };
+  YouTubeAdapter.prototype.destroy = function () {
+    this._destroyed = true;
+    clearInterval(this._pollTimer);
+    try { if (this._player && this._player.destroy) this._player.destroy(); } catch (e) {}
+  };
+
+  var twitchEmbedPromise = null;
+
+  function loadTwitchEmbed() {
+    if (twitchEmbedPromise) return twitchEmbedPromise;
+    twitchEmbedPromise = new Promise(function (resolve, reject) {
+      if (global.Twitch && global.Twitch.Embed) return resolve(global.Twitch);
+      var script = document.createElement('script');
+      script.src = 'https://embed.twitch.tv/embed/v1.js';
+      script.async = true;
+      script.onload = function () {
+        if (global.Twitch && global.Twitch.Embed) return resolve(global.Twitch);
+        reject(new Error('AyPause: Twitch Embed API failed to load.'));
+      };
+      script.onerror = function () {
+        twitchEmbedPromise = null;
+        reject(new Error('AyPause: could not load the Twitch Embed API.'));
+      };
+      document.head.appendChild(script);
+    });
+    return twitchEmbedPromise;
+  }
+
+  function TwitchAdapter(source, options) {
+    this._isAyPauseAdapter = true;
+    this.kind = 'twitch';
+    this.canSeek = false;
+    this.canPip = false;
+    this.canClick = false;
+    this.canBuffer = false;
+    var target = typeof source === 'string' ? parseTwitchSource(source) : source;
+    if (!target) throw new Error('AyPause: could not parse a Twitch channel or video from "' + source + '".');
+    this._target = target;
+    this.suggestedMode = target.video ? 'video' : 'live';
+    this._playing = false;
+    this._online = null;
+    this._emitter = new Emitter();
+    this.el = el('div', 'ayp__provider ayp__provider--twitch');
+    this._containerId = 'ayp-tw-' + (++idCounter) + '-' + Date.now();
+    this.el.id = this._containerId;
+    this._build(options || {});
+  }
+
+  TwitchAdapter.prototype._build = function (options) {
+    var self = this;
+    var embedOptions = {
+      width: '100%',
+      height: '100%',
+      layout: 'video',
+      theme: 'dark',
+      autoplay: !!options.autoplay,
+      muted: !!options.muted,
+      parent: [location.hostname || 'localhost']
+    };
+    if (this._target.channel) embedOptions.channel = this._target.channel;
+    if (this._target.video) embedOptions.video = this._target.video;
+
+    loadTwitchEmbed().then(function (Twitch) {
+      if (self._destroyed) return;
+      self._embed = new Twitch.Embed(self._containerId, embedOptions);
+      self._embed.addEventListener(Twitch.Embed.VIDEO_READY, function () {
+        self._player = self._embed.getPlayer();
+        self._player.addEventListener(Twitch.Player.PLAY, function () {
+          self._playing = true;
+          self._emitter.emit('play');
+        });
+        self._player.addEventListener(Twitch.Player.PAUSE, function () {
+          self._playing = false;
+          self._emitter.emit('pause');
+        });
+        self._player.addEventListener(Twitch.Player.ONLINE, function () {
+          self._online = true;
+          self._emitter.emit('livechange', { live: true });
+        });
+        self._player.addEventListener(Twitch.Player.OFFLINE, function () {
+          self._online = false;
+          self._playing = false;
+          self._emitter.emit('livechange', { live: false });
+        });
+        self._emitter.emit('volumechange');
+        self._emitter.emit('ready');
+      });
+    }).catch(function (error) {
+      self._emitter.emit('error', { message: error.message });
+    });
+  };
+
+  TwitchAdapter.prototype.on = function (name, handler) { return this._emitter.on(name, handler); };
+  TwitchAdapter.prototype.play = function () {
+    if (this._player) { this._player.play(); }
+    return Promise.resolve();
+  };
+  TwitchAdapter.prototype.pause = function () {
+    if (this._player) this._player.pause();
+  };
+  TwitchAdapter.prototype.paused = function () { return !this._playing; };
+  TwitchAdapter.prototype.duration = function () { return Infinity; };
+  TwitchAdapter.prototype.currentTime = function () { return 0; };
+  TwitchAdapter.prototype.seekTo = function () {};
+  TwitchAdapter.prototype.muted = function () {
+    try { return this._player && this._player.getMuted ? this._player.getMuted() : false; }
+    catch (e) { return false; }
+  };
+  TwitchAdapter.prototype.setMuted = function (value) {
+    if (this._player) {
+      this._player.setMuted(!!value);
+      this._emitter.emit('volumechange');
+    }
+  };
+  TwitchAdapter.prototype.volume = function () {
+    try { return this._player && this._player.getVolume ? this._player.getVolume() : 1; }
+    catch (e) { return 1; }
+  };
+  TwitchAdapter.prototype.setVolume = function (value) {
+    if (this._player) {
+      this._player.setVolume(clamp(value, 0, 1));
+      this._emitter.emit('volumechange');
+    }
+  };
+  TwitchAdapter.prototype.setLoop = function () {};
+  TwitchAdapter.prototype.setPoster = function () {};
+  TwitchAdapter.prototype.buffered = function () { return 0; };
+  TwitchAdapter.prototype.destroy = function () {
+    this._destroyed = true;
+    try { if (this._embed && this._embed.getPlayer) { this._embed.getPlayer().pause(); } } catch (e) {}
+  };
+
+  var DEFAULTS = {
+    mode: 'auto',
+    title: '',
+    autoplay: false,
+    muted: false,
+    volume: 1,
+    loop: false,
+    playsInline: true,
+    poster: '',
+    start: null,
+    hideDelay: 2500,
+    showTime: false,
+    pip: true,
+    fullscreen: true,
+    keyboard: true,
+    accent: null
+  };
+
+  function AyPause(target, options) {
+    if (!(this instanceof AyPause)) return new AyPause(target, options);
+
+    if (target && target._isAyPauseAdapter) {
+      this.adapter = target;
+    } else if (typeof target === 'string' || (target && (target.tagName === 'VIDEO' || target.tagName === 'AUDIO'))) {
+      this.adapter = new Html5Adapter(typeof target === 'string' ? document.querySelector(target) : target);
+    } else {
+      throw new Error('AyPause: pass a <video>/<audio> element, a CSS selector, or use AyPause.fromYouTube / AyPause.fromTwitch.');
+    }
+    if (!this.adapter || !this.adapter.el) {
+      throw new Error('AyPause: media element not found.');
+    }
+
+    this.options = Object.assign({}, DEFAULTS, options || {});
+    this._handlers = {};
+    this._hideTimer = null;
+    this._destroyed = false;
+    this._scrubbing = false;
+    this.media = this.adapter.kind === 'html5' ? this.adapter.el : null;
+    this.provider = this.adapter.kind;
+
+    var requested = this.options.mode;
+    this.mode = MODES.indexOf(requested) !== -1 ? requested : this.adapter.suggestedMode;
+    this.isLive = this.mode === 'live' || this.mode === 'radio';
+
+    this._build();
+    this._applyOptions();
+    this._bind();
+    this._detectLive();
+
+    if (this.options.autoplay) {
+      var attempt = this.adapter.play();
+      if (attempt && attempt.catch) attempt.catch(function () {});
+    }
+  }
+
+  AyPause.prototype._build = function () {
+    var adapter = this.adapter;
+    var container = el('div', 'ayp ayp--' + this.mode + ' ayp--' + adapter.kind);
+    adapter.el.parentNode.insertBefore(container, adapter.el);
+    container.appendChild(adapter.el);
+    adapter.el.classList.add('ayp__media');
+    if (adapter.kind === 'html5' && adapter.el.tagName.toLowerCase() === 'video') {
+      adapter.el.setAttribute('playsinline', '');
+    }
+
+    this.container = container;
+    this.title = this.options.title || this._defaultTitle();
+
+    var ui = el('div', 'ayp__ui');
+    var top = el('div', 'ayp__top');
+    this.liveBadge = el('span', 'ayp__live', '<i class="ayp__live-dot"></i><span class="ayp__live-text">LIVE</span>');
+    this.titleLabel = el('span', 'ayp__title');
+    this.titleLabel.textContent = this.title;
+    top.appendChild(this.liveBadge);
+    top.appendChild(this.titleLabel);
+
+    var controls = el('div', 'ayp__controls');
+
+    this.playBtn = el('button', 'ayp__btn ayp__btn--play', ICONS.play);
+    this.playBtn.type = 'button';
+    this.playBtn.setAttribute('aria-label', 'Play');
+
+    this.seek = el('div', 'ayp__seek');
+    this.seekTrack = el('div', 'ayp__seek-track');
+    this.seekFill = el('div', 'ayp__seek-fill');
+    this.seekThumb = el('div', 'ayp__seek-thumb');
+    this.seekTrack.appendChild(this.seekFill);
+    this.seekTrack.appendChild(this.seekThumb);
+    this.seek.appendChild(this.seekTrack);
+    this.seek.setAttribute('aria-label', 'Seek');
+    this.seekTime = el('span', 'ayp__seek-time', '0:00');
+
+    this.timeLabel = el('span', 'ayp__time');
+
+    this.muteBtn = el('button', 'ayp__btn ayp__btn--mute', ICONS.volume);
+    this.muteBtn.type = 'button';
+    this.muteBtn.setAttribute('aria-label', 'Mute');
+
+    this.pipBtn = el('button', 'ayp__btn ayp__btn--pip', ICONS.pip);
+    this.pipBtn.type = 'button';
+    this.pipBtn.setAttribute('aria-label', 'Picture in picture');
+
+    this.fsBtn = el('button', 'ayp__btn ayp__btn--fs', ICONS.fullscreen);
+    this.fsBtn.type = 'button';
+    this.fsBtn.setAttribute('aria-label', 'Fullscreen');
+
+    controls.appendChild(this.playBtn);
+    controls.appendChild(this.seek);
+    controls.appendChild(this.timeLabel);
+    controls.appendChild(this.muteBtn);
+    controls.appendChild(this.pipBtn);
+    controls.appendChild(this.fsBtn);
+
+    ui.appendChild(top);
+    ui.appendChild(controls);
+    container.appendChild(ui);
+    this.ui = ui;
+
+    if (adapter.kind === 'youtube') {
+      this.catcher = el('div', 'ayp__catcher');
+      container.insertBefore(this.catcher, ui);
+    }
+  };
+
+  AyPause.prototype._defaultTitle = function () {
+    if (this.provider === 'youtube') return 'YouTube video';
+    if (this.provider === 'twitch') {
+      return this.adapter._target && this.adapter._target.channel
+        ? this.adapter._target.channel
+        : 'Twitch video';
+    }
+    var source = (this.media && (this.media.currentSrc || this.media.src)) || '';
+    if (!source) return this.mode === 'radio' ? 'Radio' : 'Media';
+    try {
+      var path = decodeURIComponent(source.split('?')[0].split('#')[0]);
+      return path.substring(path.lastIndexOf('/') + 1) || 'Media';
+    } catch (e) {
+      return 'Media';
+    }
+  };
+
+  AyPause.prototype._applyOptions = function () {
+    var adapter = this.adapter;
+    var o = this.options;
+
+    if (o.poster && adapter.setPoster) adapter.setPoster(o.poster);
+    adapter.setLoop && adapter.setLoop(o.loop);
+    if (o.muted) adapter.setMuted(true);
+    else adapter.setVolume(clamp(o.volume, 0, 1));
+    if (o.accent) this.container.style.setProperty('--ayp-accent', o.accent);
+
+    var showSeek = !this.isLive && adapter.canSeek;
+    this.seek.style.display = showSeek ? '' : 'none';
+    this.liveBadge.style.display = this.isLive ? '' : 'none';
+
+    this.pipBtn.style.display =
+      o.pip && adapter.canPip && ('pictureInPictureEnabled' in document) ? '' : 'none';
+
+    this.fsBtn.style.display = o.fullscreen && ('fullscreenEnabled' in document) ? '' : 'none';
+    this.timeLabel.style.display = o.showTime && !this.isLive ? '' : 'none';
+
+    if (adapter.kind === 'twitch') {
+      this.playBtn.style.display = 'none';
+      this.muteBtn.style.display = 'none';
+      this.timeLabel.style.display = 'none';
+    }
+
+    if (this.mode === 'audio' || this.mode === 'radio') {
+      if (adapter.kind === 'html5' && adapter.el.tagName.toLowerCase() === 'video') {
+        adapter.el.style.display = 'none';
+      }
+      this.container.classList.add('ayp--no-video');
+    }
+
+    if (this.mode === 'video' || this.mode === 'live') {
+      this.container.classList.add('ayp--overlay');
+    } else {
+      this.container.classList.add('ayp--static');
+    }
+  };
+
+  AyPause.prototype._detectLive = function () {
+    var self = this;
+    if (this.isLive) return;
+    this.adapter.on('durationchange', function () {
+      if (self._destroyed) return;
+      var duration = self.adapter.duration();
+      if (duration === Infinity && !self.isLive) {
+        self._switchToLive();
+      }
+    });
+    this.adapter.on('livechange', function (detail) {
+      if (self._destroyed) return;
+      if (detail && detail.live === false) {
+        self.liveBadge.classList.add('is-offline');
+        var text = self.liveBadge.querySelector('.ayp__live-text');
+        if (text) text.textContent = 'OFFLINE';
+      } else {
+        self.liveBadge.classList.remove('is-offline');
+        var label = self.liveBadge.querySelector('.ayp__live-text');
+        if (label) label.textContent = 'LIVE';
+      }
+    });
+    if (this.adapter.kind === 'html5') {
+      this.adapter.on('durationchange', function () {
+        if (self.adapter._media.duration === Infinity && !self.isLive) self._switchToLive();
+      });
+    }
+  };
+
+  AyPause.prototype._switchToLive = function () {
+    this.isLive = true;
+    this.container.classList.remove('ayp--video', 'ayp--audio');
+    this.container.classList.add('ayp--live');
+    this.seek.style.display = 'none';
+    this.liveBadge.style.display = '';
+    this.timeLabel.style.display = 'none';
+    this._emit('modechange', { mode: 'live' });
+  };
+
+  AyPause.prototype._bind = function () {
+    var self = this;
+    var adapter = this.adapter;
+    var container = this.container;
+
+    this._on(this.playBtn, 'click', function (event) {
+      event.stopPropagation();
+      self.togglePlay();
+    });
+    this._on(this.muteBtn, 'click', function (event) {
+      event.stopPropagation();
+      self.toggleMute();
+    });
+    this._on(this.pipBtn, 'click', function (event) {
+      event.stopPropagation();
+      self.togglePip();
+    });
+    this._on(this.fsBtn, 'click', function (event) {
+      event.stopPropagation();
+      self.toggleFullscreen();
+    });
+
+    this._on(this.seek, 'pointerdown', function (event) {
+      if (self.isLive || !adapter.canSeek) return;
+      self._scrubbing = true;
+      self.seek.classList.add('is-scrubbing');
+      self.seek.setPointerCapture(event.pointerId);
+      self._seekFromPointer(event);
+    });
+    this._on(this.seek, 'pointermove', function (event) {
+      if (self._scrubbing) self._seekFromPointer(event);
+      else self._previewFromPointer(event);
+    });
+    this._on(this.seek, 'pointerup', function (event) {
+      self._scrubbing = false;
+      self.seek.classList.remove('is-scrubbing');
+      self._seekFromPointer(event);
+    });
+    this._on(this.seek, 'pointerleave', function () {
+      self.seekTime.style.opacity = '';
+    });
+
+    adapter.on('play', function () { self._syncPlaying(); });
+    adapter.on('pause', function () { self._syncPlaying(); });
+    adapter.on('ended', function () {
+      self._syncPlaying();
+      self._showControls();
+    });
+    adapter.on('timeupdate', function () { self._syncTime(); });
+    adapter.on('volumechange', function () { self._syncVolume(); });
+
+    var stage = this.catcher || adapter.el;
+    if (this.mode === 'video' || this.mode === 'live') {
+      this._on(stage, 'click', function () {
+        if (adapter.canClick) self.togglePlay();
+      });
+      this._on(stage, 'dblclick', function () {
+        if (adapter.canClick && self.options.fullscreen) self.toggleFullscreen();
+      });
+    }
+
+    this._on(container, 'mousemove', function () {
+      if (self.mode === 'video' || self.mode === 'live') self._showControls();
+    });
+    this._on(container, 'mouseleave', function () {
+      if ((self.mode === 'video' || self.mode === 'live') && !adapter.paused()) self._scheduleHide();
+    });
+
+    document.addEventListener('fullscreenchange', this._fsChange = function () {
+      var active = document.fullscreenElement === self.container;
+      self.container.classList.toggle('is-fullscreen', active);
+      self.fsBtn.innerHTML = active ? ICONS.exitFullscreen : ICONS.fullscreen;
+      self.fsBtn.setAttribute('aria-label', active ? 'Exit fullscreen' : 'Fullscreen');
+      self._emit('fullscreenchange', { fullscreen: active });
+    });
+
+    document.addEventListener('pictureinpicturechange', this._pipChange = function (event) {
+      var active = self.media && event.pictureInPictureElement === self.media;
+      self.container.classList.toggle('is-pip', active);
+      self._emit('pipchange', { pip: active });
+    });
+
+    if (this.options.keyboard) {
+      this._on(document, 'keydown', function (event) {
+        if (!container.contains(document.activeElement) && document.activeElement !== document.body) return;
+        self._handleKey(event);
+      });
+      container.setAttribute('tabindex', '0');
+    }
+
+    this._syncPlaying();
+    this._syncVolume();
+    this._syncTime();
+  };
+
+  AyPause.prototype._handleKey = function (event) {
+    var adapter = this.adapter;
+    switch (event.key) {
+      case ' ':
+      case 'k':
+      case 'K':
+        event.preventDefault();
+        this.togglePlay();
+        break;
+      case 'ArrowRight':
+        if (!this.isLive && adapter.canSeek) { event.preventDefault(); this.seekBy(5); }
+        break;
+      case 'ArrowLeft':
+        if (!this.isLive && adapter.canSeek) { event.preventDefault(); this.seekBy(-5); }
+        break;
+      case 'ArrowUp':
+        event.preventDefault();
+        this.setVolume(clamp(adapter.volume() + 0.1, 0, 1));
+        break;
+      case 'ArrowDown':
+        event.preventDefault();
+        this.setVolume(clamp(adapter.volume() - 0.1, 0, 1));
+        break;
+      case 'm':
+      case 'M':
+        this.toggleMute();
+        break;
+      case 'f':
+      case 'F':
+        if (this.options.fullscreen) this.toggleFullscreen();
+        break;
+      case 'p':
+      case 'P':
+        if (this.options.pip && adapter.canPip) this.togglePip();
+        break;
+    }
+  };
+
+  AyPause.prototype._seekFromPointer = function (event) {
+    if (!this.adapter.canSeek) return;
+    var rect = this.seekTrack.getBoundingClientRect();
+    var ratio = clamp((event.clientX - rect.left) / rect.width, 0, 1);
+    var duration = this.adapter.duration();
+    if (isFinite(duration) && duration > 0) {
+      this.adapter.seekTo(ratio * duration);
+      this.seekFill.style.width = (ratio * 100) + '%';
+      this.seekThumb.style.left = (ratio * 100) + '%';
+    }
+  };
+
+  AyPause.prototype._previewFromPointer = function (event) {
+    var rect = this.seekTrack.getBoundingClientRect();
+    var ratio = clamp((event.clientX - rect.left) / rect.width, 0, 1);
+    this.seekTime.textContent = formatTime(ratio * (this.adapter.duration() || 0));
+    this.seekTime.style.left = (ratio * rect.width) + 'px';
+    this.seekTime.style.opacity = '1';
+  };
+
+  AyPause.prototype._syncPlaying = function () {
+    var playing = !this.adapter.paused();
+    this.container.classList.toggle('is-playing', playing);
+    this.playBtn.innerHTML = playing ? ICONS.pause : ICONS.play;
+    this.playBtn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    if (playing && (this.mode === 'video' || this.mode === 'live')) {
+      this._scheduleHide();
+    } else {
+      this._showControls();
+    }
+  };
+
+  AyPause.prototype._syncTime = function () {
+    if (this.isLive || !this.adapter.canSeek) return;
+    var current = this.adapter.currentTime();
+    var duration = this.adapter.duration();
+    var pct = duration > 0 ? (current / duration) * 100 : 0;
+    this.seekFill.style.width = pct + '%';
+    this.seekThumb.style.left = pct + '%';
+    this.timeLabel.textContent = formatTime(current) + ' / ' + formatTime(duration);
+    if (this.adapter.canBuffer) {
+      this.seekFill.style.setProperty('--ayp-buffered', this.adapter.buffered() + '%');
+    }
+  };
+
+  AyPause.prototype._syncVolume = function () {
+    var muted = this.adapter.muted() || this.adapter.volume() === 0;
+    this.muteBtn.innerHTML = muted ? ICONS.muted : ICONS.volume;
+    this.muteBtn.setAttribute('aria-label', muted ? 'Unmute' : 'Mute');
+    this.container.classList.toggle('is-muted', muted);
+  };
+
+  AyPause.prototype._showControls = function () {
+    if (this._hideTimer) {
+      clearTimeout(this._hideTimer);
+      this._hideTimer = null;
+    }
+    this.container.classList.remove('is-controls-hidden');
+  };
+
+  AyPause.prototype._scheduleHide = function () {
+    var self = this;
+    this._showControls();
+    this._hideTimer = setTimeout(function () {
+      self.container.classList.add('is-controls-hidden');
+    }, this.options.hideDelay);
+  };
+
+  AyPause.prototype._on = function (target, type, handler) {
+    target.addEventListener(type, handler);
+    if (!this._bound) this._bound = [];
+    this._bound.push([target, type, handler]);
+  };
+
+  AyPause.prototype._emit = function (name, detail) {
+    var list = this._handlers[name];
+    if (!list) return;
+    for (var i = 0; i < list.length; i++) {
+      try { list[i](detail); } catch (e) {}
+    }
+  };
+
+  AyPause.prototype.on = function (name, handler) {
+    if (!this._handlers[name]) this._handlers[name] = [];
+    this._handlers[name].push(handler);
+    var self = this;
+    return function () {
+      var list = self._handlers[name];
+      var index = list.indexOf(handler);
+      if (index !== -1) list.splice(index, 1);
+    };
+  };
+
+  AyPause.prototype.play = function () {
+    var attempt = this.adapter.play();
+    if (attempt && attempt.catch) return attempt;
+    return Promise.resolve();
+  };
+
+  AyPause.prototype.pause = function () {
+    this.adapter.pause();
+  };
+
+  AyPause.prototype.togglePlay = function () {
+    if (this.adapter.paused()) return this.play();
+    this.pause();
+  };
+
+  AyPause.prototype.seekTo = function (seconds) {
+    if (this.isLive || !this.adapter.canSeek) return;
+    this.adapter.seekTo(seconds);
+  };
+
+  AyPause.prototype.seekBy = function (delta) {
+    this.seekTo(this.adapter.currentTime() + delta);
+  };
+
+  AyPause.prototype.setVolume = function (value) {
+    this.adapter.setVolume(clamp(value, 0, 1));
+  };
+
+  AyPause.prototype.setMuted = function (muted) {
+    this.adapter.setMuted(!!muted);
+  };
+
+  AyPause.prototype.toggleMute = function () {
+    this.setMuted(!this.adapter.muted());
+  };
+
+  AyPause.prototype.toggleFullscreen = function () {
+    if (document.fullscreenElement === this.container) {
+      document.exitFullscreen();
+    } else if (this.container.requestFullscreen) {
+      this.container.requestFullscreen();
+    }
+  };
+
+  AyPause.prototype.togglePip = function () {
+    if (!this.adapter.canPip) return;
+    if (document.pictureInPictureElement === this.media) {
+      this.adapter.exitPip();
+    } else if (this.media && this.media.requestPictureInPicture) {
+      this.adapter.enterPip();
+    }
+  };
+
+  AyPause.prototype.setTitle = function (title) {
+    this.title = title;
+    this.titleLabel.textContent = title;
+  };
+
+  AyPause.prototype.destroy = function () {
+    if (this._destroyed) return;
+    this._destroyed = true;
+    if (this._hideTimer) clearTimeout(this._hideTimer);
+    if (this._bound) {
+      for (var i = 0; i < this._bound.length; i++) {
+        this._bound[i][0].removeEventListener(this._bound[i][1], this._bound[i][2]);
+      }
+    }
+    document.removeEventListener('fullscreenchange', this._fsChange);
+    document.removeEventListener('pictureinpicturechange', this._pipChange);
+    this.adapter.destroy();
+    var container = this.container;
+    var stage = this.adapter.el;
+    if (this.adapter.kind === 'html5') {
+      container.parentNode.insertBefore(stage, container);
+      stage.classList.remove('ayp__media');
+      stage.removeAttribute('playsinline');
+      stage.style.display = '';
+    }
+    if (container.parentNode) container.parentNode.removeChild(container);
+    this._emit('destroy');
+    this._handlers = {};
+  };
+
+  AyPause.create = function (target, options) {
+    return new AyPause(target, options);
+  };
+
+  AyPause.fromSrc = function (src, options) {
+    options = options || {};
+    var mode = options.mode;
+    var tag = (mode === 'video' || mode === 'live') ? 'video' : 'audio';
+    var media = document.createElement(tag);
+    media.src = src;
+    media.preload = 'metadata';
+    (options.mount || document.body).appendChild(media);
+    return new AyPause(media, options);
+  };
+
+  AyPause.fromYouTube = function (source, options) {
+    var videoId = parseYouTubeId(source);
+    if (!videoId) {
+      throw new Error('AyPause: could not parse a YouTube video id from "' + source + '".');
+    }
+    options = Object.assign({}, options);
+    var adapter = new YouTubeAdapter(videoId, options);
+    (options.mount || document.body).appendChild(adapter.el);
+    return new AyPause(adapter, options);
+  };
+
+  AyPause.fromTwitch = function (source, options) {
+    options = Object.assign({}, options);
+    var adapter = new TwitchAdapter(source, options);
+    (options.mount || document.body).appendChild(adapter.el);
+    return new AyPause(adapter, options);
+  };
+
+  AyPause.parseYouTubeId = parseYouTubeId;
+  AyPause.parseTwitchSource = parseTwitchSource;
+
+  AyPause.autoInit = function (root) {
+    var nodes = (root || document).querySelectorAll('[data-aypause]');
+    var players = [];
+    for (var i = 0; i < nodes.length; i++) {
+      var node = nodes[i];
+      if (node._aypause) continue;
+      var options = {};
+      if (node.dataset.mode) options.mode = node.dataset.mode;
+      if (node.dataset.title) options.title = node.dataset.title;
+      if (node.dataset.poster) options.poster = node.dataset.poster;
+      if ('autoplay' in node.dataset) options.autoplay = true;
+      if ('muted' in node.dataset) options.muted = true;
+      if ('loop' in node.dataset) options.loop = true;
+      if (node.dataset.volume != null) options.volume = parseFloat(node.dataset.volume);
+      node._aypause = new AyPause(node, options);
+      players.push(node._aypause);
+    }
+    return players;
+  };
+
+  if (typeof document !== 'undefined') {
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function () { AyPause.autoInit(); });
+    } else {
+      AyPause.autoInit();
+    }
+  }
+
+  return AyPause;
+});

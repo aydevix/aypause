@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AyPause — one-tag install demo</title>
+  <script src="../dist/aypause.js"></script>
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #111; font-family: system-ui, sans-serif; }
+    .demo { width: min(680px, 92vw); }
+    h1 { color: #fff; font-size: 18px; font-weight: 600; margin: 0 0 16px; }
+    p { color: #888; font-size: 13px; }
+  </style>
+</head>
+<body>
+  <div class="demo">
+    <h1>AyPause — one-tag install (styles auto-injected)</h1>
+    <video data-aypause data-mode="video" data-title="Videoname" playsinline
+           src="https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4"></video>
+    <audio data-aypause data-mode="audio" data-title="Audioname"
+           src="https://interactive-examples.mdn.mozilla.net/media/cc0-audio/t-rex-roar.mp3"></audio>
+    <p>No CSS link, no server, no build — a single <code>&lt;script&gt;</code> tag does everything.</p>
+  </div>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AyPause — YouTube demo</title>
+  <link rel="stylesheet" href="../src/aypause.css">
+  <style>
+    body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #111; font-family: system-ui, sans-serif; }
+    .demo { width: min(880px, 92vw); }
+    h1 { color: #fff; font-size: 18px; font-weight: 600; margin: 0 0 16px; }
+  </style>
+</head>
+<body>
+  <div class="demo">
+    <h1>AyPause — YouTube video mode (full custom controls)</h1>
+    <div id="yt"></div>
+    <p style="color:#888;font-size:13px">Works with video IDs or URLs: <code>watch?v=…</code>, <code>youtu.be/…</code>, <code>/live/…</code>, <code>/shorts/…</code>.</p>
+  </div>
+  <script src="../src/aypause.js"></script>
+  <script>
+    AyPause.fromYouTube('https://www.youtube.com/watch?v=aqz-KE-bpKQ', {
+      mode: 'video',
+      title: 'Big Buck Bunny',
+      mount: document.querySelector('#yt'),
+      showTime: true
+    });
+  </script>
+</body>
+</html>
