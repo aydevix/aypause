@@ -1,5 +1,5 @@
-/*! AyPause v1.2.0 | MIT License | https://github.com/aydevix/aypause */
-(function(){var s=document.createElement("style");s.textContent=".ayp {\n  --ayp-fg: #ffffff;\n  --ayp-track: rgba(255, 255, 255, 0.19);\n  --ayp-accent: #ffffff;\n  --ayp-live: #ff3040;\n  --ayp-bar-height: 6px;\n  --ayp-bar-gap: 14px;\n  --ayp-pad: 18px;\n  --ayp-icon-size: 22px;\n  --ayp-title-size: 15px;\n  --ayp-radius: 14px;\n  --ayp-scrim: linear-gradient(to top, rgba(0, 0, 0, 0.62), rgba(0, 0, 0, 0.18) 55%, transparent);\n\n  position: relative;\n  display: block;\n  background: #000;\n  color: var(--ayp-fg);\n  font-family: 'Adwaita Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;\n  overflow: hidden;\n  outline: none;\n  border-radius: var(--ayp-radius);\n  isolation: isolate;\n}\n\n.ayp *,\n.ayp *::before,\n.ayp *::after {\n  box-sizing: border-box;\n}\n\n.ayp__media {\n  display: block;\n  width: 100%;\n  max-height: 100%;\n  background: #000;\n}\n\n.ayp--video .ayp__media,\n.ayp--live .ayp__media {\n  height: 100%;\n  object-fit: contain;\n}\n\n.ayp__provider {\n  position: absolute;\n  inset: 0;\n  background: #000;\n}\n\n.ayp__provider iframe {\n  width: 100%;\n  height: 100%;\n  border: 0;\n  display: block;\n}\n\n.ayp__catcher {\n  position: absolute;\n  inset: 0;\n  cursor: pointer;\n  z-index: 1;\n}\n\n.ayp__ui {\n  position: absolute;\n  inset: 0;\n  display: flex;\n  flex-direction: column;\n  justify-content: flex-end;\n  padding: var(--ayp-pad);\n  gap: var(--ayp-bar-gap);\n  opacity: 1;\n  transform: translateY(0);\n  transition: opacity 0.28s cubic-bezier(0.33, 1, 0.68, 1),\n              transform 0.28s cubic-bezier(0.33, 1, 0.68, 1);\n  pointer-events: none;\n  z-index: 2;\n}\n\n.ayp--overlay .ayp__ui::before {\n  content: '';\n  position: absolute;\n  inset: auto 0 0 0;\n  height: 42%;\n  background: var(--ayp-scrim);\n  pointer-events: none;\n  z-index: -1;\n}\n\n.ayp--static .ayp__ui {\n  position: relative;\n  inset: auto;\n  flex: none;\n  padding: var(--ayp-pad);\n}\n\n.ayp.is-controls-hidden .ayp__ui {\n  opacity: 0;\n  transform: translateY(10px);\n}\n\n.ayp.is-controls-hidden {\n  cursor: none;\n}\n\n.ayp__top {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  min-width: 0;\n  pointer-events: none;\n  animation: ayp-rise 0.5s cubic-bezier(0.33, 1, 0.68, 1) both;\n}\n\n.ayp__title {\n  font-size: var(--ayp-title-size);\n  font-weight: 600;\n  letter-spacing: 0.01em;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  color: var(--ayp-fg);\n  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.55);\n}\n\n.ayp__live {\n  display: none;\n  align-items: center;\n  gap: 7px;\n  padding: 4px 11px;\n  border-radius: 999px;\n  background: rgba(0, 0, 0, 0.42);\n  backdrop-filter: blur(6px);\n  -webkit-backdrop-filter: blur(6px);\n  font-size: 11px;\n  font-weight: 700;\n  letter-spacing: 0.14em;\n  color: var(--ayp-fg);\n  flex: none;\n  animation: ayp-rise 0.5s cubic-bezier(0.33, 1, 0.68, 1) both;\n}\n\n.ayp--live .ayp__live,\n.ayp--radio .ayp__live {\n  display: inline-flex;\n}\n\n.ayp__live-dot {\n  width: 9px;\n  height: 9px;\n  border-radius: 50%;\n  background: var(--ayp-live);\n  box-shadow: 0 0 0 0 rgba(255, 48, 64, 0.5);\n  animation: ayp-pulse 1.6s ease-in-out infinite;\n}\n\n.ayp__live.is-offline .ayp__live-dot {\n  background: #8a8a8a;\n  box-shadow: none;\n  animation: none;\n}\n\n@keyframes ayp-pulse {\n  0%, 100% {\n    opacity: 1;\n    box-shadow: 0 0 0 0 rgba(255, 48, 64, 0.45);\n  }\n  50% {\n    opacity: 0.55;\n    box-shadow: 0 0 0 6px rgba(255, 48, 64, 0);\n  }\n}\n\n@keyframes ayp-rise {\n  from {\n    opacity: 0;\n    transform: translateY(8px);\n  }\n  to {\n    opacity: 1;\n    transform: translateY(0);\n  }\n}\n\n.ayp__controls {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  pointer-events: auto;\n  animation: ayp-rise 0.5s cubic-bezier(0.33, 1, 0.68, 1) 0.08s both;\n}\n\n.ayp__btn {\n  appearance: none;\n  border: 0;\n  padding: 6px;\n  margin: 0;\n  background: transparent;\n  color: var(--ayp-fg);\n  width: 32px;\n  height: 32px;\n  flex: none;\n  cursor: pointer;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  border-radius: 50%;\n  opacity: 0.92;\n  transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.33, 1, 0.68, 1),\n              background-color 0.18s ease;\n}\n\n.ayp__btn:hover {\n  opacity: 1;\n  transform: scale(1.1);\n  background: rgba(255, 255, 255, 0.14);\n}\n\n.ayp__btn:active {\n  transform: scale(0.94);\n}\n\n.ayp__btn:focus-visible {\n  outline: 2px solid var(--ayp-accent);\n  outline-offset: 2px;\n}\n\n.ayp__btn svg {\n  width: var(--ayp-icon-size);\n  height: var(--ayp-icon-size);\n  fill: currentColor;\n  transition: transform 0.18s ease;\n}\n\n.ayp__seek {\n  position: relative;\n  flex: 1;\n  min-width: 60px;\n  height: 24px;\n  display: flex;\n  align-items: center;\n  cursor: pointer;\n  touch-action: none;\n}\n\n.ayp__seek-track {\n  position: relative;\n  width: 100%;\n  height: var(--ayp-bar-height);\n  border-radius: 999px;\n  background: var(--ayp-track);\n  overflow: visible;\n  transition: height 0.15s ease;\n}\n\n.ayp__seek:hover .ayp__seek-track,\n.ayp__seek.is-scrubbing .ayp__seek-track {\n  height: calc(var(--ayp-bar-height) + 2px);\n}\n\n.ayp__seek-fill {\n  position: relative;\n  height: 100%;\n  width: 0%;\n  border-radius: inherit;\n  background: var(--ayp-accent);\n  overflow: hidden;\n  transition: width 0.12s linear;\n}\n\n.ayp__seek.is-scrubbing .ayp__seek-fill {\n  transition: none;\n}\n\n.ayp__seek-fill::before {\n  content: '';\n  position: absolute;\n  inset: 0;\n  width: var(--ayp-buffered, 0%);\n  background: rgba(255, 255, 255, 0.25);\n}\n\n.ayp__seek-thumb {\n  position: absolute;\n  top: 50%;\n  left: 0%;\n  width: 13px;\n  height: 13px;\n  border-radius: 50%;\n  background: var(--ayp-accent);\n  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);\n  transform: translate(-50%, -50%) scale(0);\n  transition: transform 0.16s cubic-bezier(0.33, 1, 0.68, 1),\n              left 0.12s linear;\n  pointer-events: none;\n}\n\n.ayp__seek.is-scrubbing .ayp__seek-thumb {\n  transition: transform 0.16s cubic-bezier(0.33, 1, 0.68, 1);\n}\n\n.ayp__seek:hover .ayp__seek-thumb,\n.ayp__seek.is-scrubbing .ayp__seek-thumb {\n  transform: translate(-50%, -50%) scale(1);\n}\n\n.ayp__seek.is-scrubbing .ayp__seek-thumb {\n  transform: translate(-50%, -50%) scale(1.25);\n}\n\n.ayp__seek-time {\n  position: absolute;\n  bottom: 26px;\n  transform: translateX(-50%);\n  padding: 4px 9px;\n  border-radius: 8px;\n  background: rgba(0, 0, 0, 0.75);\n  backdrop-filter: blur(4px);\n  -webkit-backdrop-filter: blur(4px);\n  color: var(--ayp-fg);\n  font-size: 12px;\n  font-weight: 500;\n  line-height: 1;\n  white-space: nowrap;\n  opacity: 0;\n  pointer-events: none;\n  transition: opacity 0.15s ease;\n}\n\n.ayp__time {\n  font-size: 13px;\n  font-variant-numeric: tabular-nums;\n  color: var(--ayp-fg);\n  opacity: 0.85;\n  flex: none;\n  white-space: nowrap;\n}\n\n.ayp--static .ayp__media[style*='none'] + .ayp__ui .ayp__top {\n  order: -1;\n}\n\n.ayp.is-fullscreen {\n  border-radius: 0;\n}\n\n.ayp.is-fullscreen .ayp__media {\n  object-fit: contain;\n}\n\n@media (max-width: 480px) {\n  .ayp {\n    --ayp-pad: 12px;\n    --ayp-bar-gap: 10px;\n    --ayp-icon-size: 19px;\n    --ayp-title-size: 13px;\n    --ayp-radius: 10px;\n  }\n\n  .ayp__btn--pip {\n    display: none !important;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .ayp *,\n  .ayp *::before,\n  .ayp *::after {\n    animation: none !important;\n    transition: none !important;\n  }\n}\n";document.head.appendChild(s);})();
+/*! AyPause v1.3.0 | MIT License | https://github.com/aydevix/aypause */
+(function(){var s=document.createElement("style");s.textContent=".ayp {\n  --ayp-fg: #ffffff;\n  --ayp-track: rgba(255, 255, 255, 0.22);\n  --ayp-accent: #ffffff;\n  --ayp-live: #ff3040;\n  --ayp-bar-height: 7px;\n  --ayp-bar-gap: 16px;\n  --ayp-pad: 20px;\n  --ayp-icon-size: 26px;\n  --ayp-title-size: 17px;\n  --ayp-radius: 16px;\n  --ayp-btn: 40px;\n  --ayp-scrim: linear-gradient(to top,\n      rgba(0, 0, 0, 0.82) 0%,\n      rgba(0, 0, 0, 0.45) 45%,\n      rgba(0, 0, 0, 0) 100%);\n\n  position: relative;\n  display: block;\n  background: #000;\n  color: var(--ayp-fg);\n  font-family: 'Google Sans', 'Google Sans Text', 'Product Sans', 'Adwaita Sans', 'Inter', system-ui, sans-serif;\n  overflow: hidden;\n  outline: none;\n  border-radius: var(--ayp-radius);\n  isolation: isolate;\n}\n\n.ayp *,\n.ayp *::before,\n.ayp *::after {\n  box-sizing: border-box;\n}\n\n.ayp .material-symbols-rounded {\n  font-size: var(--ayp-icon-size);\n  line-height: 1;\n  font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;\n  color: var(--ayp-fg);\n  user-select: none;\n}\n\n.ayp__media {\n  display: block;\n  width: 100%;\n  max-height: 100%;\n  background: #000;\n}\n\n.ayp--video .ayp__media,\n.ayp--live .ayp__media {\n  height: 100%;\n  object-fit: contain;\n}\n\n.ayp__provider {\n  position: absolute;\n  inset: 0;\n  background: #000;\n}\n\n.ayp__provider iframe {\n  width: 100%;\n  height: 100%;\n  border: 0;\n  display: block;\n}\n\n.ayp__catcher {\n  position: absolute;\n  inset: 0;\n  cursor: pointer;\n  z-index: 1;\n}\n\n.ayp__ui {\n  position: absolute;\n  inset: 0;\n  display: flex;\n  flex-direction: column;\n  justify-content: flex-end;\n  padding: var(--ayp-pad);\n  gap: var(--ayp-bar-gap);\n  opacity: 1;\n  transform: translateY(0);\n  transition: opacity 0.28s cubic-bezier(0.33, 1, 0.68, 1),\n              transform 0.28s cubic-bezier(0.33, 1, 0.68, 1);\n  pointer-events: none;\n  z-index: 2;\n}\n\n.ayp--overlay .ayp__ui::before {\n  content: '';\n  position: absolute;\n  inset: auto 0 0 0;\n  height: 55%;\n  background: var(--ayp-scrim);\n  pointer-events: none;\n  z-index: -1;\n}\n\n.ayp--static .ayp__ui {\n  position: relative;\n  inset: auto;\n  flex: none;\n  padding: var(--ayp-pad);\n  background: linear-gradient(to top, rgba(0, 0, 0, 0.55), rgba(0, 0, 0, 0));\n}\n\n.ayp.is-controls-hidden .ayp__ui {\n  opacity: 0;\n  transform: translateY(10px);\n}\n\n.ayp.is-controls-hidden {\n  cursor: none;\n}\n\n.ayp__top {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  min-width: 0;\n  pointer-events: none;\n  animation: ayp-rise 0.5s cubic-bezier(0.33, 1, 0.68, 1) both;\n}\n\n.ayp__title {\n  font-size: var(--ayp-title-size);\n  font-weight: 500;\n  letter-spacing: 0.01em;\n  white-space: nowrap;\n  overflow: hidden;\n  text-overflow: ellipsis;\n  color: var(--ayp-fg);\n  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);\n}\n\n.ayp__live {\n  display: none;\n  align-items: center;\n  gap: 8px;\n  padding: 5px 12px;\n  border-radius: 999px;\n  background: rgba(0, 0, 0, 0.45);\n  backdrop-filter: blur(8px);\n  -webkit-backdrop-filter: blur(8px);\n  font-size: 12px;\n  font-weight: 700;\n  letter-spacing: 0.14em;\n  color: var(--ayp-fg);\n  flex: none;\n  animation: ayp-rise 0.5s cubic-bezier(0.33, 1, 0.68, 1) both;\n}\n\n.ayp--live .ayp__live,\n.ayp--radio .ayp__live {\n  display: inline-flex;\n}\n\n.ayp__live-dot {\n  width: 10px;\n  height: 10px;\n  border-radius: 50%;\n  background: var(--ayp-live);\n  animation: ayp-pulse 1.6s ease-in-out infinite;\n}\n\n.ayp__live.is-offline .ayp__live-dot {\n  background: #8a8a8a;\n  animation: none;\n}\n\n@keyframes ayp-pulse {\n  0%, 100% {\n    opacity: 1;\n    box-shadow: 0 0 0 0 rgba(255, 48, 64, 0.45);\n  }\n  50% {\n    opacity: 0.55;\n    box-shadow: 0 0 0 7px rgba(255, 48, 64, 0);\n  }\n}\n\n@keyframes ayp-rise {\n  from {\n    opacity: 0;\n    transform: translateY(8px);\n  }\n  to {\n    opacity: 1;\n    transform: translateY(0);\n  }\n}\n\n.ayp__controls {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  pointer-events: auto;\n  animation: ayp-rise 0.5s cubic-bezier(0.33, 1, 0.68, 1) 0.08s both;\n}\n\n.ayp__btn {\n  appearance: none;\n  border: 0;\n  padding: 0;\n  margin: 0;\n  background: transparent;\n  color: var(--ayp-fg);\n  width: var(--ayp-btn);\n  height: var(--ayp-btn);\n  flex: none;\n  cursor: pointer;\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  border-radius: 50%;\n  opacity: 0.95;\n  transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.33, 1, 0.68, 1),\n              background-color 0.18s ease;\n}\n\n.ayp__btn:hover {\n  opacity: 1;\n  transform: scale(1.1);\n  background: rgba(255, 255, 255, 0.16);\n}\n\n.ayp__btn:active {\n  transform: scale(0.94);\n}\n\n.ayp__btn:focus-visible {\n  outline: 2px solid var(--ayp-accent);\n  outline-offset: 2px;\n}\n\n.ayp__btn--speed {\n  width: auto;\n  min-width: 52px;\n  padding: 0 14px;\n  border-radius: 999px;\n  background: rgba(255, 255, 255, 0.1);\n  font-family: inherit;\n  font-size: 14px;\n  font-weight: 500;\n  letter-spacing: 0.02em;\n}\n\n.ayp__btn--speed:hover {\n  background: rgba(255, 255, 255, 0.2);\n}\n\n.ayp__menu {\n  position: absolute;\n  right: var(--ayp-pad);\n  bottom: calc(var(--ayp-pad) + var(--ayp-btn) + 10px);\n  z-index: 3;\n  display: none;\n  flex-direction: column;\n  padding: 6px;\n  border-radius: 14px;\n  background: rgba(22, 22, 22, 0.92);\n  backdrop-filter: blur(12px);\n  -webkit-backdrop-filter: blur(12px);\n  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.5);\n  pointer-events: auto;\n  animation: ayp-rise 0.18s cubic-bezier(0.33, 1, 0.68, 1) both;\n}\n\n.ayp__menu.is-open {\n  display: flex;\n}\n\n.ayp__menu-item {\n  appearance: none;\n  border: 0;\n  background: transparent;\n  color: var(--ayp-fg);\n  font-family: inherit;\n  font-size: 14px;\n  font-weight: 500;\n  text-align: left;\n  padding: 9px 14px;\n  border-radius: 9px;\n  cursor: pointer;\n  transition: background-color 0.15s ease, transform 0.15s ease;\n}\n\n.ayp__menu-item:hover {\n  background: rgba(255, 255, 255, 0.12);\n  transform: translateX(2px);\n}\n\n.ayp__menu-item.is-active {\n  background: rgba(255, 255, 255, 0.18);\n  font-weight: 700;\n}\n\n.ayp__seek {\n  position: relative;\n  flex: 1;\n  min-width: 60px;\n  height: 26px;\n  display: flex;\n  align-items: center;\n  cursor: pointer;\n  touch-action: none;\n}\n\n.ayp__seek-track {\n  position: relative;\n  width: 100%;\n  height: var(--ayp-bar-height);\n  border-radius: 999px;\n  background: var(--ayp-track);\n  overflow: visible;\n  transition: height 0.15s ease;\n}\n\n.ayp__seek:hover .ayp__seek-track,\n.ayp__seek.is-scrubbing .ayp__seek-track {\n  height: calc(var(--ayp-bar-height) + 2px);\n}\n\n.ayp__seek-fill {\n  position: relative;\n  height: 100%;\n  width: 0%;\n  border-radius: inherit;\n  background: var(--ayp-accent);\n  overflow: hidden;\n  transition: width 0.12s linear;\n}\n\n.ayp__seek.is-scrubbing .ayp__seek-fill {\n  transition: none;\n}\n\n.ayp__seek-fill::before {\n  content: '';\n  position: absolute;\n  inset: 0;\n  width: var(--ayp-buffered, 0%);\n  background: rgba(255, 255, 255, 0.25);\n}\n\n.ayp__seek-thumb {\n  position: absolute;\n  top: 50%;\n  left: 0%;\n  width: 14px;\n  height: 14px;\n  border-radius: 50%;\n  background: var(--ayp-accent);\n  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);\n  transform: translate(-50%, -50%) scale(0);\n  transition: transform 0.16s cubic-bezier(0.33, 1, 0.68, 1),\n              left 0.12s linear;\n  pointer-events: none;\n}\n\n.ayp__seek.is-scrubbing .ayp__seek-thumb {\n  transition: transform 0.16s cubic-bezier(0.33, 1, 0.68, 1);\n}\n\n.ayp__seek:hover .ayp__seek-thumb,\n.ayp__seek.is-scrubbing .ayp__seek-thumb {\n  transform: translate(-50%, -50%) scale(1);\n}\n\n.ayp__seek.is-scrubbing .ayp__seek-thumb {\n  transform: translate(-50%, -50%) scale(1.25);\n}\n\n.ayp__seek-time {\n  position: absolute;\n  bottom: 28px;\n  transform: translateX(-50%);\n  padding: 5px 10px;\n  border-radius: 9px;\n  background: rgba(0, 0, 0, 0.78);\n  backdrop-filter: blur(6px);\n  -webkit-backdrop-filter: blur(6px);\n  color: var(--ayp-fg);\n  font-size: 12px;\n  font-weight: 500;\n  line-height: 1;\n  white-space: nowrap;\n  opacity: 0;\n  pointer-events: none;\n  transition: opacity 0.15s ease;\n}\n\n.ayp__time {\n  font-size: 14px;\n  font-variant-numeric: tabular-nums;\n  color: var(--ayp-fg);\n  opacity: 0.9;\n  flex: none;\n  white-space: nowrap;\n}\n\n.ayp--static .ayp__media[style*='none'] + .ayp__ui .ayp__top {\n  order: -1;\n}\n\n.ayp.is-fullscreen {\n  border-radius: 0;\n}\n\n.ayp.is-fullscreen .ayp__media {\n  object-fit: contain;\n}\n\n@media (max-width: 480px) {\n  .ayp {\n    --ayp-pad: 14px;\n    --ayp-bar-gap: 12px;\n    --ayp-icon-size: 22px;\n    --ayp-title-size: 14px;\n    --ayp-radius: 12px;\n    --ayp-btn: 36px;\n  }\n\n  .ayp__btn--pip {\n    display: none !important;\n  }\n}\n\n@media (prefers-reduced-motion: reduce) {\n  .ayp *,\n  .ayp *::before,\n  .ayp *::after {\n    animation: none !important;\n    transition: none !important;\n  }\n}\n";document.head.appendChild(s);})();
 /*!
  * AyPause — a minimal video & audio player for the web.
  * Supports HTML5 media, YouTube (videos & live) and Twitch (channels & VODs).
@@ -14,15 +14,49 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
+  function icon(name) {
+    return '<span class="material-symbols-rounded" aria-hidden="true">' + name + '</span>';
+  }
+
   var ICONS = {
-    play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72c0 .77.84 1.25 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z"/></svg>',
-    pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></svg>',
-    volume: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.2v13.6L7.2 14.5H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z"/><path d="M15.5 8.6a4.6 4.6 0 0 1 0 6.8M18 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
-    muted: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.2v13.6L7.2 14.5H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z"/><path d="M15.6 9.6l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
-    fullscreen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5H3.5V9M15 3.5h5.5V9M9 20.5H3.5V15M15 20.5h5.5V15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    exitFullscreen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9H9V3.5M20.5 9H15V3.5M3.5 15H9v5.5M20.5 15H15v5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    pip: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5.5h17v13h-17z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M12.5 12.5h6v4h-6z"/></svg>'
+    play: icon('play_arrow'),
+    pause: icon('pause'),
+    volume: icon('volume_up'),
+    muted: icon('volume_off'),
+    fullscreen: icon('fullscreen'),
+    exitFullscreen: icon('fullscreen_exit'),
+    pip: icon('picture_in_picture_alt')
   };
+
+  var fontsInjected = false;
+
+  function ensureFonts() {
+    if (fontsInjected || typeof document === 'undefined') return;
+    fontsInjected = true;
+    var symbols = document.createElement('link');
+    symbols.rel = 'stylesheet';
+    symbols.href = 'https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block';
+    document.head.appendChild(symbols);
+    var sans = document.createElement('link');
+    sans.rel = 'stylesheet';
+    sans.href = 'https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&display=swap';
+    document.head.appendChild(sans);
+  }
+
+  var PREFS_KEY = 'aypause:prefs';
+
+  function loadPrefs() {
+    try { return JSON.parse(localStorage.getItem(PREFS_KEY)) || {}; }
+    catch (e) { return {}; }
+  }
+
+  function savePrefs(patch) {
+    try {
+      var prefs = loadPrefs();
+      for (var key in patch) prefs[key] = patch[key];
+      localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+    } catch (e) {}
+  }
 
   var MODES = ['video', 'audio', 'live', 'radio'];
   var idCounter = 0;
@@ -145,6 +179,7 @@
     this.canPip = media.tagName.toLowerCase() === 'video';
     this.canClick = true;
     this.canBuffer = true;
+    this.canSpeed = true;
     this.suggestedMode = media.tagName.toLowerCase() === 'video' ? 'video' : 'audio';
     this._media = media;
   }
@@ -170,6 +205,8 @@
     setVolume: function (value) { this._media.volume = clamp(value, 0, 1); },
     setLoop: function (value) { this._media.loop = !!value; },
     setPoster: function (value) { this._media.poster = value; },
+    setSpeed: function (value) { this._media.playbackRate = clamp(value, 0.25, 4); },
+    getSpeed: function () { return this._media.playbackRate || 1; },
     buffered: function () {
       var b = this._media.buffered;
       if (!b || !b.length || !isFinite(this._media.duration)) return 0;
@@ -210,10 +247,12 @@
     this.canPip = false;
     this.canClick = false;
     this.canBuffer = false;
+    this.canSpeed = true;
     this.suggestedMode = options && options.mode === 'live' ? 'live' : 'video';
     this.isLiveStream = this.suggestedMode === 'live';
     this._state = -1;
     this._ready = false;
+    this._pendingSpeed = null;
     this._emitter = new Emitter();
     this._duration = this.isLiveStream ? Infinity : 0;
     this.el = el('div', 'ayp__provider ayp__provider--youtube');
@@ -248,6 +287,10 @@
           onReady: function () {
             self._ready = true;
             self._poll();
+            if (self._pendingSpeed != null) {
+              self.setSpeed(self._pendingSpeed);
+              self._pendingSpeed = null;
+            }
             self._emitter.emit('volumechange');
             self._emitter.emit('durationchange');
             self._emitter.emit('ready');
@@ -341,6 +384,15 @@
   };
   YouTubeAdapter.prototype.setLoop = function (value) { this._loop = !!value; };
   YouTubeAdapter.prototype.setPoster = function () {};
+  YouTubeAdapter.prototype.setSpeed = function (value) {
+    if (!this._ready) { this._pendingSpeed = clamp(value, 0.25, 2); return; }
+    try { if (this._player && this._player.setPlaybackRate) this._player.setPlaybackRate(clamp(value, 0.25, 2)); }
+    catch (e) {}
+  };
+  YouTubeAdapter.prototype.getSpeed = function () {
+    try { return (this._player && this._player.getPlaybackRate) ? (this._player.getPlaybackRate() || 1) : 1; }
+    catch (e) { return 1; }
+  };
   YouTubeAdapter.prototype.buffered = function () { return 0; };
   YouTubeAdapter.prototype.destroy = function () {
     this._destroyed = true;
@@ -377,6 +429,7 @@
     this.canPip = false;
     this.canClick = false;
     this.canBuffer = false;
+    this.canSpeed = false;
     var target = typeof source === 'string' ? parseTwitchSource(source) : source;
     if (!target) throw new Error('AyPause: could not parse a Twitch channel or video from "' + source + '".');
     this._target = target;
@@ -485,7 +538,10 @@
     poster: '',
     start: null,
     hideDelay: 2500,
-    showTime: false,
+    showTime: true,
+    controls: 'auto',
+    remember: true,
+    speeds: [0.5, 0.75, 1, 1.25, 1.5, 2],
     pip: true,
     fullscreen: true,
     keyboard: true,
@@ -531,6 +587,7 @@
 
   AyPause.prototype._build = function () {
     var adapter = this.adapter;
+    ensureFonts();
     var container = el('div', 'ayp ayp--' + this.mode + ' ayp--' + adapter.kind);
     adapter.el.parentNode.insertBefore(container, adapter.el);
     container.appendChild(adapter.el);
@@ -568,6 +625,21 @@
 
     this.timeLabel = el('span', 'ayp__time');
 
+    this.speedBtn = el('button', 'ayp__btn ayp__btn--speed', '1&#215;');
+    this.speedBtn.type = 'button';
+    this.speedBtn.setAttribute('aria-label', 'Playback speed');
+
+    this.speedMenu = el('div', 'ayp__menu');
+    var speeds = Array.isArray(this.options.speeds) && this.options.speeds.length
+      ? this.options.speeds : DEFAULTS.speeds;
+    for (var s = 0; s < speeds.length; s++) {
+      var rate = speeds[s];
+      var item = el('button', 'ayp__menu-item', rate + '&#215;');
+      item.type = 'button';
+      item.dataset.rate = rate;
+      this.speedMenu.appendChild(item);
+    }
+
     this.muteBtn = el('button', 'ayp__btn ayp__btn--mute', ICONS.volume);
     this.muteBtn.type = 'button';
     this.muteBtn.setAttribute('aria-label', 'Mute');
@@ -584,6 +656,7 @@
     controls.appendChild(this.seek);
     controls.appendChild(this.timeLabel);
     controls.appendChild(this.muteBtn);
+    controls.appendChild(this.speedBtn);
     controls.appendChild(this.pipBtn);
     controls.appendChild(this.fsBtn);
 
@@ -591,6 +664,7 @@
     ui.appendChild(controls);
     container.appendChild(ui);
     this.ui = ui;
+    container.appendChild(this.speedMenu);
 
     if (adapter.kind === 'youtube') {
       this.catcher = el('div', 'ayp__catcher');
@@ -635,10 +709,23 @@
     this.fsBtn.style.display = o.fullscreen && ('fullscreenEnabled' in document) ? '' : 'none';
     this.timeLabel.style.display = o.showTime && !this.isLive ? '' : 'none';
 
+    var canSpeed = adapter.canSpeed !== false;
+    this.speedBtn.style.display = canSpeed && (this.mode !== 'radio') ? '' : 'none';
+    if (canSpeed && o.remember) {
+      var prefs = loadPrefs();
+      if (typeof prefs.speed === 'number') this.setSpeed(prefs.speed);
+    }
+
     if (adapter.kind === 'twitch') {
       this.playBtn.style.display = 'none';
       this.muteBtn.style.display = 'none';
       this.timeLabel.style.display = 'none';
+    }
+
+    if (o.remember) {
+      var stored = loadPrefs();
+      if (typeof stored.volume === 'number' && !o.muted) adapter.setVolume(clamp(stored.volume, 0, 1));
+      if (typeof stored.muted === 'boolean') adapter.setMuted(stored.muted);
     }
 
     if (this.mode === 'audio' || this.mode === 'radio') {
@@ -706,6 +793,22 @@
     this._on(this.muteBtn, 'click', function (event) {
       event.stopPropagation();
       self.toggleMute();
+    });
+    this._on(this.speedBtn, 'click', function (event) {
+      event.stopPropagation();
+      self.toggleSpeedMenu();
+    });
+    this._on(this.speedMenu, 'click', function (event) {
+      var item = event.target.closest ? event.target.closest('.ayp__menu-item') : null;
+      if (!item) return;
+      event.stopPropagation();
+      self.setSpeed(parseFloat(item.dataset.rate));
+      self._toggleSpeedMenu(false);
+    });
+    this._on(document, 'click', function (event) {
+      if (self._menuOpen && !self.speedMenu.contains(event.target) && event.target !== self.speedBtn) {
+        self._toggleSpeedMenu(false);
+      }
     });
     this._on(this.pipBtn, 'click', function (event) {
       event.stopPropagation();
@@ -877,6 +980,7 @@
     this.muteBtn.innerHTML = muted ? ICONS.muted : ICONS.volume;
     this.muteBtn.setAttribute('aria-label', muted ? 'Unmute' : 'Mute');
     this.container.classList.toggle('is-muted', muted);
+    if (this.options.remember) savePrefs({ volume: this.adapter.volume(), muted: muted });
   };
 
   AyPause.prototype._showControls = function () {
@@ -888,6 +992,7 @@
   };
 
   AyPause.prototype._scheduleHide = function () {
+    if (this.options.controls === 'always' || this._menuOpen) return;
     var self = this;
     this._showControls();
     this._hideTimer = setTimeout(function () {
@@ -954,6 +1059,37 @@
 
   AyPause.prototype.toggleMute = function () {
     this.setMuted(!this.adapter.muted());
+  };
+
+  AyPause.prototype.setSpeed = function (rate) {
+    if (this.adapter.canSpeed === false) return;
+    var value = clamp(rate, 0.25, 4);
+    this.adapter.setSpeed(value);
+    this._updateSpeedLabel(value);
+    if (this.options.remember) savePrefs({ speed: value });
+  };
+
+  AyPause.prototype.getSpeed = function () {
+    return this.adapter.canSpeed === false ? 1 : (this.adapter.getSpeed ? this.adapter.getSpeed() : 1);
+  };
+
+  AyPause.prototype._updateSpeedLabel = function (rate) {
+    this.speedBtn.innerHTML = rate + '&#215;';
+    var items = this.speedMenu.children;
+    for (var i = 0; i < items.length; i++) {
+      items[i].classList.toggle('is-active',
+        Math.abs(parseFloat(items[i].dataset.rate) - rate) < 0.01);
+    }
+  };
+
+  AyPause.prototype._toggleSpeedMenu = function (open) {
+    this._menuOpen = open != null ? open : !this._menuOpen;
+    this.speedMenu.classList.toggle('is-open', this._menuOpen);
+    this.container.classList.toggle('is-menu-open', this._menuOpen);
+  };
+
+  AyPause.prototype.toggleSpeedMenu = function () {
+    this._toggleSpeedMenu();
   };
 
   AyPause.prototype.toggleFullscreen = function () {

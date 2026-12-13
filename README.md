@@ -20,6 +20,11 @@ No frameworks, no build step, no dependencies — just one JS file and one CSS f
 - 📺 **YouTube support** — play any YouTube video or live stream with AyPause's full custom controls (IFrame API, no native YouTube chrome)
 - 🟣 **Twitch support** — embed live channels and VODs with AyPause's title, LIVE/OFFLINE badge and fullscreen around Twitch's native player
 - 🔴 **LIVE support** — shows the pulsing red LIVE badge, hides seeking; auto-detects live streams (`duration === Infinity`)
+- 🎞 **Material design icons** — white Material Symbols **Rounded** icons, loaded automatically from Google Fonts
+- 🔤 **Google Sans** UI font (with graceful fallbacks when unavailable)
+- ⚡ **Playback speed** — built-in speed menu (0.5×–2×, customizable) for HTML5 and YouTube
+- 💾 **Remembered settings** — volume, mute and speed are stored in `localStorage` and restored on the next visit
+- 📌 **Persistent controls** — `controls: 'always'` keeps buttons visible at all times, with a black→transparent gradient scrim for readability
 - ⏯ **Custom controls** — play/pause, seek bar with buffered indicator and hover time tooltip, mute, Picture-in-Picture, fullscreen
 - ⌨️ **Keyboard shortcuts** — space/K, ←/→, ↑/↓, M, F, P
 - 🖱 **Click to play/pause, double-click for fullscreen** (video modes)
@@ -135,12 +140,17 @@ Supported data attributes:
     volume: 1,
     loop: false,
     hideDelay: 2500,      // ms before controls fade out
+    controls: 'auto',     // 'auto' hides while playing; 'always' keeps buttons visible
+    remember: true,       // restore volume / mute / speed from localStorage
+    speeds: [0.5, 0.75, 1, 1.25, 1.5, 2],  // options in the speed menu
     showTime: true,       // show "0:12 / 3:45" next to the seek bar
-    pip: true,            // Picture-in-Picture button (video only)
+    pip: true,            // Picture-in-Picture button (HTML5 video only)
     fullscreen: true,
     keyboard: true,
     accent: '#ffffff'     // progress-bar color
   });
+
+  player.setSpeed(1.5);   // also available: getSpeed(), toggleSpeedMenu()
 </script>
 ```
 
@@ -304,6 +314,8 @@ the provider (HTML5, YouTube, Twitch) controls the **source**. They combine free
 | `seekTo(seconds)` / `seekBy(delta)` | Seek (disabled in live/radio modes) |
 | `setVolume(0..1)` | Set volume |
 | `setMuted(bool)` / `toggleMute()` | Mute control |
+| `setSpeed(rate)` / `getSpeed()` | Playback speed (HTML5 & YouTube; hidden for Twitch) |
+| `toggleSpeedMenu()` | Open / close the speed menu |
 | `toggleFullscreen()` | Fullscreen on the player container |
 | `togglePip()` | Picture-in-Picture (HTML5 video only) |
 | `setTitle(text)` | Change the title text |
@@ -341,17 +353,28 @@ Every visual knob is a CSS variable scoped to the `.ayp` container:
 ```css
 .ayp {
   --ayp-fg: #ffffff;                       /* icon & text color            */
-  --ayp-track: rgba(255, 255, 255, 0.19);  /* unfilled seek-bar background */
+  --ayp-track: rgba(255, 255, 255, 0.22);  /* unfilled seek-bar background */
   --ayp-accent: #ffffff;                   /* progress fill & thumb color  */
-  --ayp-live: #ff0000;                     /* LIVE dot color               */
-  --ayp-bar-height: 6px;                   /* seek-bar thickness           */
-  --ayp-pad: 18px;                         /* UI padding                   */
-  --ayp-icon-size: 22px;                   /* control icon size            */
-  --ayp-title-size: 15px;                  /* title font size              */
+  --ayp-live: #ff3040;                     /* LIVE dot color               */
+  --ayp-bar-height: 7px;                   /* seek-bar thickness           */
+  --ayp-pad: 20px;                         /* UI padding                   */
+  --ayp-icon-size: 26px;                   /* control icon size            */
+  --ayp-title-size: 17px;                  /* title font size              */
+  --ayp-radius: 16px;                      /* player corner rounding       */
+  --ayp-btn: 40px;                         /* control button size          */
+  --ayp-scrim: linear-gradient(to top,     /* controls backdrop gradient   */
+      rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0.45) 45%, rgba(0, 0, 0, 0) 100%);
 }
 ```
 
 Set them globally, per player, or via the `accent` option.
+
+### Fonts & icons
+
+The UI uses **Google Sans** and **Material Symbols Rounded** icons (white).
+AyPause injects both Google Fonts stylesheets automatically on first player
+creation — no extra `<link>` tags needed. Offline, icons fall back to the
+system font stack and the player keeps working.
 
 ## Running the examples
 

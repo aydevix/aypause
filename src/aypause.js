@@ -12,15 +12,49 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
+  function icon(name) {
+    return '<span class="material-symbols-rounded" aria-hidden="true">' + name + '</span>';
+  }
+
   var ICONS = {
-    play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.14v13.72c0 .77.84 1.25 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86A1 1 0 0 0 8 5.14z"/></svg>',
-    pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></svg>',
-    volume: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.2v13.6L7.2 14.5H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z"/><path d="M15.5 8.6a4.6 4.6 0 0 1 0 6.8M18 6a8 8 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
-    muted: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.2L12 5.2v13.6L7.2 14.5H4a1 1 0 0 1-1-1v-3a1 1 0 0 1 1-1z"/><path d="M15.6 9.6l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
-    fullscreen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3.5H3.5V9M15 3.5h5.5V9M9 20.5H3.5V15M15 20.5h5.5V15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    exitFullscreen: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9H9V3.5M20.5 9H15V3.5M3.5 15H9v5.5M20.5 15H15v5.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>',
-    pip: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5.5h17v13h-17z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M12.5 12.5h6v4h-6z"/></svg>'
+    play: icon('play_arrow'),
+    pause: icon('pause'),
+    volume: icon('volume_up'),
+    muted: icon('volume_off'),
+    fullscreen: icon('fullscreen'),
+    exitFullscreen: icon('fullscreen_exit'),
+    pip: icon('picture_in_picture_alt')
   };
+
+  var fontsInjected = false;
+
+  function ensureFonts() {
+    if (fontsInjected || typeof document === 'undefined') return;
+    fontsInjected = true;
+    var symbols = document.createElement('link');
+    symbols.rel = 'stylesheet';
+    symbols.href = 'https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block';
+    document.head.appendChild(symbols);
+    var sans = document.createElement('link');
+    sans.rel = 'stylesheet';
+    sans.href = 'https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&display=swap';
+    document.head.appendChild(sans);
+  }
+
+  var PREFS_KEY = 'aypause:prefs';
+
+  function loadPrefs() {
+    try { return JSON.parse(localStorage.getItem(PREFS_KEY)) || {}; }
+    catch (e) { return {}; }
+  }
+
+  function savePrefs(patch) {
+    try {
+      var prefs = loadPrefs();
+      for (var key in patch) prefs[key] = patch[key];
+      localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+    } catch (e) {}
+  }
 
   var MODES = ['video', 'audio', 'live', 'radio'];
   var idCounter = 0;
@@ -143,6 +177,7 @@
     this.canPip = media.tagName.toLowerCase() === 'video';
     this.canClick = true;
     this.canBuffer = true;
+    this.canSpeed = true;
     this.suggestedMode = media.tagName.toLowerCase() === 'video' ? 'video' : 'audio';
     this._media = media;
   }
@@ -168,6 +203,8 @@
     setVolume: function (value) { this._media.volume = clamp(value, 0, 1); },
     setLoop: function (value) { this._media.loop = !!value; },
     setPoster: function (value) { this._media.poster = value; },
+    setSpeed: function (value) { this._media.playbackRate = clamp(value, 0.25, 4); },
+    getSpeed: function () { return this._media.playbackRate || 1; },
     buffered: function () {
       var b = this._media.buffered;
       if (!b || !b.length || !isFinite(this._media.duration)) return 0;
@@ -208,10 +245,12 @@
     this.canPip = false;
     this.canClick = false;
     this.canBuffer = false;
+    this.canSpeed = true;
     this.suggestedMode = options && options.mode === 'live' ? 'live' : 'video';
     this.isLiveStream = this.suggestedMode === 'live';
     this._state = -1;
     this._ready = false;
+    this._pendingSpeed = null;
     this._emitter = new Emitter();
     this._duration = this.isLiveStream ? Infinity : 0;
     this.el = el('div', 'ayp__provider ayp__provider--youtube');
@@ -246,6 +285,10 @@
           onReady: function () {
             self._ready = true;
             self._poll();
+            if (self._pendingSpeed != null) {
+              self.setSpeed(self._pendingSpeed);
+              self._pendingSpeed = null;
+            }
             self._emitter.emit('volumechange');
             self._emitter.emit('durationchange');
             self._emitter.emit('ready');
@@ -339,6 +382,15 @@
   };
   YouTubeAdapter.prototype.setLoop = function (value) { this._loop = !!value; };
   YouTubeAdapter.prototype.setPoster = function () {};
+  YouTubeAdapter.prototype.setSpeed = function (value) {
+    if (!this._ready) { this._pendingSpeed = clamp(value, 0.25, 2); return; }
+    try { if (this._player && this._player.setPlaybackRate) this._player.setPlaybackRate(clamp(value, 0.25, 2)); }
+    catch (e) {}
+  };
+  YouTubeAdapter.prototype.getSpeed = function () {
+    try { return (this._player && this._player.getPlaybackRate) ? (this._player.getPlaybackRate() || 1) : 1; }
+    catch (e) { return 1; }
+  };
   YouTubeAdapter.prototype.buffered = function () { return 0; };
   YouTubeAdapter.prototype.destroy = function () {
     this._destroyed = true;
@@ -375,6 +427,7 @@
     this.canPip = false;
     this.canClick = false;
     this.canBuffer = false;
+    this.canSpeed = false;
     var target = typeof source === 'string' ? parseTwitchSource(source) : source;
     if (!target) throw new Error('AyPause: could not parse a Twitch channel or video from "' + source + '".');
     this._target = target;
@@ -483,7 +536,10 @@
     poster: '',
     start: null,
     hideDelay: 2500,
-    showTime: false,
+    showTime: true,
+    controls: 'auto',
+    remember: true,
+    speeds: [0.5, 0.75, 1, 1.25, 1.5, 2],
     pip: true,
     fullscreen: true,
     keyboard: true,
@@ -529,6 +585,7 @@
 
   AyPause.prototype._build = function () {
     var adapter = this.adapter;
+    ensureFonts();
     var container = el('div', 'ayp ayp--' + this.mode + ' ayp--' + adapter.kind);
     adapter.el.parentNode.insertBefore(container, adapter.el);
     container.appendChild(adapter.el);
@@ -566,6 +623,21 @@
 
     this.timeLabel = el('span', 'ayp__time');
 
+    this.speedBtn = el('button', 'ayp__btn ayp__btn--speed', '1&#215;');
+    this.speedBtn.type = 'button';
+    this.speedBtn.setAttribute('aria-label', 'Playback speed');
+
+    this.speedMenu = el('div', 'ayp__menu');
+    var speeds = Array.isArray(this.options.speeds) && this.options.speeds.length
+      ? this.options.speeds : DEFAULTS.speeds;
+    for (var s = 0; s < speeds.length; s++) {
+      var rate = speeds[s];
+      var item = el('button', 'ayp__menu-item', rate + '&#215;');
+      item.type = 'button';
+      item.dataset.rate = rate;
+      this.speedMenu.appendChild(item);
+    }
+
     this.muteBtn = el('button', 'ayp__btn ayp__btn--mute', ICONS.volume);
     this.muteBtn.type = 'button';
     this.muteBtn.setAttribute('aria-label', 'Mute');
@@ -582,6 +654,7 @@
     controls.appendChild(this.seek);
     controls.appendChild(this.timeLabel);
     controls.appendChild(this.muteBtn);
+    controls.appendChild(this.speedBtn);
     controls.appendChild(this.pipBtn);
     controls.appendChild(this.fsBtn);
 
@@ -589,6 +662,7 @@
     ui.appendChild(controls);
     container.appendChild(ui);
     this.ui = ui;
+    container.appendChild(this.speedMenu);
 
     if (adapter.kind === 'youtube') {
       this.catcher = el('div', 'ayp__catcher');
@@ -633,10 +707,23 @@
     this.fsBtn.style.display = o.fullscreen && ('fullscreenEnabled' in document) ? '' : 'none';
     this.timeLabel.style.display = o.showTime && !this.isLive ? '' : 'none';
 
+    var canSpeed = adapter.canSpeed !== false;
+    this.speedBtn.style.display = canSpeed && (this.mode !== 'radio') ? '' : 'none';
+    if (canSpeed && o.remember) {
+      var prefs = loadPrefs();
+      if (typeof prefs.speed === 'number') this.setSpeed(prefs.speed);
+    }
+
     if (adapter.kind === 'twitch') {
       this.playBtn.style.display = 'none';
       this.muteBtn.style.display = 'none';
       this.timeLabel.style.display = 'none';
+    }
+
+    if (o.remember) {
+      var stored = loadPrefs();
+      if (typeof stored.volume === 'number' && !o.muted) adapter.setVolume(clamp(stored.volume, 0, 1));
+      if (typeof stored.muted === 'boolean') adapter.setMuted(stored.muted);
     }
 
     if (this.mode === 'audio' || this.mode === 'radio') {
@@ -704,6 +791,22 @@
     this._on(this.muteBtn, 'click', function (event) {
       event.stopPropagation();
       self.toggleMute();
+    });
+    this._on(this.speedBtn, 'click', function (event) {
+      event.stopPropagation();
+      self.toggleSpeedMenu();
+    });
+    this._on(this.speedMenu, 'click', function (event) {
+      var item = event.target.closest ? event.target.closest('.ayp__menu-item') : null;
+      if (!item) return;
+      event.stopPropagation();
+      self.setSpeed(parseFloat(item.dataset.rate));
+      self._toggleSpeedMenu(false);
+    });
+    this._on(document, 'click', function (event) {
+      if (self._menuOpen && !self.speedMenu.contains(event.target) && event.target !== self.speedBtn) {
+        self._toggleSpeedMenu(false);
+      }
     });
     this._on(this.pipBtn, 'click', function (event) {
       event.stopPropagation();
@@ -875,6 +978,7 @@
     this.muteBtn.innerHTML = muted ? ICONS.muted : ICONS.volume;
     this.muteBtn.setAttribute('aria-label', muted ? 'Unmute' : 'Mute');
     this.container.classList.toggle('is-muted', muted);
+    if (this.options.remember) savePrefs({ volume: this.adapter.volume(), muted: muted });
   };
 
   AyPause.prototype._showControls = function () {
@@ -886,6 +990,7 @@
   };
 
   AyPause.prototype._scheduleHide = function () {
+    if (this.options.controls === 'always' || this._menuOpen) return;
     var self = this;
     this._showControls();
     this._hideTimer = setTimeout(function () {
@@ -952,6 +1057,37 @@
 
   AyPause.prototype.toggleMute = function () {
     this.setMuted(!this.adapter.muted());
+  };
+
+  AyPause.prototype.setSpeed = function (rate) {
+    if (this.adapter.canSpeed === false) return;
+    var value = clamp(rate, 0.25, 4);
+    this.adapter.setSpeed(value);
+    this._updateSpeedLabel(value);
+    if (this.options.remember) savePrefs({ speed: value });
+  };
+
+  AyPause.prototype.getSpeed = function () {
+    return this.adapter.canSpeed === false ? 1 : (this.adapter.getSpeed ? this.adapter.getSpeed() : 1);
+  };
+
+  AyPause.prototype._updateSpeedLabel = function (rate) {
+    this.speedBtn.innerHTML = rate + '&#215;';
+    var items = this.speedMenu.children;
+    for (var i = 0; i < items.length; i++) {
+      items[i].classList.toggle('is-active',
+        Math.abs(parseFloat(items[i].dataset.rate) - rate) < 0.01);
+    }
+  };
+
+  AyPause.prototype._toggleSpeedMenu = function (open) {
+    this._menuOpen = open != null ? open : !this._menuOpen;
+    this.speedMenu.classList.toggle('is-open', this._menuOpen);
+    this.container.classList.toggle('is-menu-open', this._menuOpen);
+  };
+
+  AyPause.prototype.toggleSpeedMenu = function () {
+    this._toggleSpeedMenu();
   };
 
   AyPause.prototype.toggleFullscreen = function () {
