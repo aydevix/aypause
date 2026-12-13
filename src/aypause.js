@@ -1151,7 +1151,12 @@
 
   function resolveMount(mount) {
     if (typeof mount === 'string') return document.querySelector(mount);
-    return mount;
+    return mount && typeof mount.appendChild === 'function' ? mount : null;
+  }
+
+  function mountAdapter(adapter, options) {
+    var mount = resolveMount(options && options.mount) || document.body;
+    mount.appendChild(adapter.el);
   }
 
   AyPause.fromSrc = function (src, options) {
@@ -1161,7 +1166,7 @@
     var media = document.createElement(tag);
     media.src = src;
     media.preload = 'metadata';
-    (resolveMount(options.mount) || document.body).appendChild(media);
+    mountAdapter({ el: media }, options);
     return new AyPause(media, options);
   };
 
@@ -1172,14 +1177,14 @@
     }
     options = Object.assign({}, options);
     var adapter = new YouTubeAdapter(videoId, options);
-    (resolveMount(options.mount) || document.body).appendChild(adapter.el);
+    mountAdapter(adapter, options);
     return new AyPause(adapter, options);
   };
 
   AyPause.fromTwitch = function (source, options) {
     options = Object.assign({}, options);
     var adapter = new TwitchAdapter(source, options);
-    (resolveMount(options.mount) || document.body).appendChild(adapter.el);
+    mountAdapter(adapter, options);
     return new AyPause(adapter, options);
   };
 
