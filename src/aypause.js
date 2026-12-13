@@ -297,6 +297,7 @@
       playsinline: 1,
       disablekb: 1,
       iv_load_policy: 3,
+      cc_load_policy: 0,
       fs: 0
     };
     if (options.start != null) playerVars.start = options.start;
@@ -311,6 +312,9 @@
         events: {
           onReady: function () {
             self._ready = true;
+            try {
+              if (self._player.setOption) self._player.setOption('captions', 'track', {});
+            } catch (e) {}
             var iframe = self._player.getIframe ? self._player.getIframe() : null;
             if (iframe) {
               iframe.className = 'ayp__yt-iframe';
