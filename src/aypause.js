@@ -12,6 +12,8 @@
 })(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
 
+  var global = typeof self !== 'undefined' ? self : (typeof window !== 'undefined' ? window : {});
+
   function icon(name) {
     return '<span class="material-symbols-rounded" aria-hidden="true">' + name + '</span>';
   }
